@@ -47,9 +47,9 @@ pub fn TerminalPane() -> impl IntoView {
     view! {
         <section
             class="terminal-pane"
-            class:full=move || store.terminal_maximized.get() || store.alternate_screen.get()
+            class:full=move || store.terminal_full()
             style=move || {
-                if store.terminal_maximized.get() || store.alternate_screen.get() {
+                if store.terminal_full() {
                     String::new()
                 } else {
                     format!("height: {}px", layout.panel_height.get())

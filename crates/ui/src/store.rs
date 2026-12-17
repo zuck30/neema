@@ -203,6 +203,7 @@ pub struct AppStore {
     pub terminal_rows: RwSignal<u16>,
     pub terminal_ready: RwSignal<bool>,
     pub alternate_screen: RwSignal<bool>,
+    pub editor_revealed: RwSignal<bool>,
     pub recent_menu_open: RwSignal<bool>,
     pub drag_active: RwSignal<bool>,
     pub new_entry_kind: RwSignal<Option<NewEntryKind>>,
@@ -238,6 +239,7 @@ impl AppStore {
             terminal_rows: RwSignal::new(24),
             terminal_ready: RwSignal::new(false),
             alternate_screen: RwSignal::new(false),
+            editor_revealed: RwSignal::new(false),
             recent_menu_open: RwSignal::new(false),
             drag_active: RwSignal::new(false),
             new_entry_kind: RwSignal::new(None),
@@ -390,6 +392,7 @@ impl AppStore {
                     bridge::reset_terminal();
                 }
                 self.alternate_screen.set(false);
+                self.editor_revealed.set(false);
                 self.terminal_maximized.set(false);
                 self.new_entry_kind.set(None);
                 self.new_entry_name.set(String::new());
@@ -450,9 +453,22 @@ impl AppStore {
 
     pub fn on_alternate_screen(self, alternate: bool) {
         self.alternate_screen.set(alternate);
+        self.editor_revealed.set(false);
         if alternate {
             bridge::focus_terminal();
         }
+    }
+
+    /// The editor is hidden only while a terminal app owns the whole workspace.
+    pub fn editor_visible(self) -> bool {
+        !self.terminal_maximized.get()
+            && (!self.alternate_screen.get() || self.editor_revealed.get())
+    }
+
+    /// Whether the terminal pane currently fills the workspace.
+    pub fn terminal_full(self) -> bool {
+        self.terminal_maximized.get()
+            || (self.alternate_screen.get() && !self.editor_revealed.get())
     }
 
     pub async fn start_shell(self) -> Result<(), ApiError> {
@@ -495,6 +511,7 @@ impl AppStore {
             self.shell_status.set(ShellStatus::Idle);
             bridge::reset_terminal();
             self.alternate_screen.set(false);
+            self.editor_revealed.set(false);
             if let Err(error) = self.start_shell().await {
                 self.show_toast(ToastKind::Error, error.message);
             }
@@ -594,6 +611,7 @@ impl AppStore {
     }
 
     pub fn open_file(self, path: String) {
+        self.editor_revealed.set(true);
         let exists = self
             .editor
             .tabs
@@ -674,6 +692,7 @@ impl AppStore {
     }
 
     pub fn activate_tab(self, path: String) {
+        self.editor_revealed.set(true);
         self.editor.active_path.set(Some(path));
         self.terminal_maximized.set(false);
         self.editor.cursor_line.set(1);

@@ -52,14 +52,10 @@ pub fn App() -> impl IntoView {
                     >
                         <div class="workspace-column">
                             {move || {
-                                let show_editor = !store.alternate_screen.get()
-                                    && !store.terminal_maximized.get();
-                                show_editor.then(|| view! { <EditorPane /> })
+                                store.editor_visible().then(|| view! { <EditorPane /> })
                             }}
                             {move || {
-                                let show_editor = !store.alternate_screen.get()
-                                    && !store.terminal_maximized.get();
-                                show_editor.then(|| view! { <HorizontalHandle /> })
+                                store.editor_visible().then(|| view! { <HorizontalHandle /> })
                             }}
                             <TerminalPane />
                         </div>
