@@ -1,0 +1,15 @@
+pub mod app;
+pub mod bridge;
+pub mod components;
+pub mod history;
+pub mod store;
+pub mod syntax;
+pub mod tauri_api;
+pub mod tree_state;
+
+/// Mount the CSR app into the document body.
+pub fn start() {
+    console_error_panic_hook::set_once();
+    tracing_wasm::set_as_global_default();
+    leptos::mount::mount_to_body(app::App);
+}

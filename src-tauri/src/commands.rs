@@ -1,0 +1,303 @@
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_dialog::DialogExt;
+
+use crate::error::AppError;
+use crate::files::{read_file_in_root, write_file_in_root, FilePayload, SavedFile};
+use crate::git::{git_info, GitInfo};
+use crate::paths::{path_to_string, resolve_existing_in_root};
+use crate::pty::{shell_name, ExitCallback, OutputCallback, PtySession, SessionId};
+use crate::state::{AppState, RecentFolders};
+use crate::tree::{list_dir_in_root, DirListing};
+use crate::watch::start_watching;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct OpenedFolder {
+    pub root: String,
+    pub name: String,
+    pub git_branch: Option<String>,
+    pub git_dirty: bool,
+    pub shell: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Bootstrap {
+    pub last_folder: Option<String>,
+    pub recent_folders: Vec<String>,
+    pub shell: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct FsChangedPayload {
+    pub dirs: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct PtyOutputPayload {
+    pub session_id: u64,
+    pub data: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct PtyExitPayload {
+    pub session_id: u64,
+    pub code: Option<i32>,
+}
+
+async fn run_blocking<T, F>(work: F) -> Result<T, AppError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, AppError> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "blocking task failed");
+            AppError::Internal
+        })?
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn pick_folder(app: AppHandle) -> Result<Option<String>, AppError> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().pick_folder(move |folder| {
+        let _ = tx.send(folder);
+    });
+    let picked = rx.await.map_err(|error| {
+        tracing::warn!(%error, "folder picker channel closed");
+        AppError::DialogFailed
+    })?;
+    match picked {
+        None => Ok(None),
+        Some(file_path) => {
+            let path = file_path.into_path().map_err(|error| {
+                tracing::warn!(%error, "folder picker returned an unsupported path");
+                AppError::InvalidPath
+            })?;
+            Ok(Some(path_to_string(&path)?))
+        }
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn open_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<OpenedFolder, AppError> {
+    let _guard = state.session_ops.lock().await;
+    let requested = PathBuf::from(&path);
+    let (canonical, GitInfo { branch, dirty }) = run_blocking(move || {
+        let canonical = requested
+            .canonicalize()
+            .map_err(|error| match error.kind() {
+                std::io::ErrorKind::NotFound => AppError::FolderNotFound,
+                std::io::ErrorKind::PermissionDenied => AppError::PermissionDenied,
+                _ => AppError::from_io(error, "canonicalize folder"),
+            })?;
+        if !canonical.is_dir() {
+            return Err(AppError::NotAFolder);
+        }
+        let git = git_info(&canonical);
+        Ok((canonical, git))
+    })
+    .await?;
+
+    let root_string = path_to_string(&canonical)?;
+    let name = canonical
+        .file_name()
+        .and_then(|name| name.to_str())
+        .map(str::to_owned)
+        .unwrap_or_else(|| root_string.clone());
+
+    // Start the new watcher before touching the old state, so a watcher
+    // failure leaves the previously opened folder untouched.
+    let app_for_events = app.clone();
+    let watch_root = canonical.clone();
+    let watcher = run_blocking(move || {
+        start_watching(&watch_root, move |dirs| {
+            if let Err(error) = app_for_events.emit("fs_changed", FsChangedPayload { dirs }) {
+                tracing::warn!(%error, "could not emit fs_changed");
+            }
+        })
+    })
+    .await?;
+
+    let previous_session = state.take_session();
+    let previous_watcher = state.replace_watcher(Some(watcher));
+    run_blocking(move || {
+        if let Some(session) = previous_session {
+            session.shutdown();
+        }
+        drop(previous_watcher);
+        Ok(())
+    })
+    .await?;
+
+    state.set_root(Some(canonical))?;
+    state.record_folder(&root_string);
+    tracing::info!(root = %root_string, "opened folder");
+
+    Ok(OpenedFolder {
+        root: root_string,
+        name,
+        git_branch: branch,
+        git_dirty: dirty,
+        shell: shell_name(),
+    })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn list_dir(
+    state: State<'_, AppState>,
+    path: String,
+    show_hidden: bool,
+    offset: usize,
+    limit: usize,
+) -> Result<DirListing, AppError> {
+    let root = state.root()?;
+    run_blocking(move || list_dir_in_root(&root, Path::new(&path), show_hidden, offset, limit))
+        .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn read_file(state: State<'_, AppState>, path: String) -> Result<FilePayload, AppError> {
+    let root = state.root()?;
+    run_blocking(move || read_file_in_root(&root, Path::new(&path))).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn write_file(
+    state: State<'_, AppState>,
+    path: String,
+    content: String,
+) -> Result<SavedFile, AppError> {
+    let root = state.root()?;
+    run_blocking(move || write_file_in_root(&root, Path::new(&path), &content)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn get_bootstrap(state: State<'_, AppState>) -> Result<Bootstrap, AppError> {
+    let RecentFolders {
+        last_folder,
+        recent_folders,
+    } = state.snapshot_recent();
+    Ok(Bootstrap {
+        last_folder,
+        recent_folders,
+        shell: shell_name(),
+    })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn spawn_shell(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    cwd: String,
+    cols: u16,
+    rows: u16,
+) -> Result<u64, AppError> {
+    let _guard = state.session_ops.lock().await;
+    let root = state.root()?;
+    let canonical_cwd = if cwd.is_empty() {
+        root.clone()
+    } else {
+        resolve_existing_in_root(&root, Path::new(&cwd))?
+    };
+    if !canonical_cwd.is_dir() {
+        return Err(AppError::NotAFolder);
+    }
+
+    if let Some(existing) = state.active_session() {
+        if !existing.is_exited() {
+            return Err(AppError::SessionExists);
+        }
+        let stale = state.take_session();
+        run_blocking(move || {
+            if let Some(session) = stale {
+                session.shutdown();
+            }
+            Ok(())
+        })
+        .await?;
+    }
+
+    let session_id = state.next_session_id();
+    let app_for_output = app.clone();
+    let on_output: OutputCallback = Arc::new(move |id: SessionId, data: String| {
+        let payload = PtyOutputPayload {
+            session_id: id.get(),
+            data,
+        };
+        if let Err(error) = app_for_output.emit("pty_output", payload) {
+            tracing::warn!(%error, "could not emit pty_output");
+        }
+    });
+    let app_for_exit = app.clone();
+    let on_exit: ExitCallback = Arc::new(move |id: SessionId, code: Option<i32>| {
+        let payload = PtyExitPayload {
+            session_id: id.get(),
+            code,
+        };
+        if let Err(error) = app_for_exit.emit("pty_exit", payload) {
+            tracing::warn!(%error, "could not emit pty_exit");
+        }
+    });
+
+    let session = run_blocking(move || {
+        PtySession::spawn(session_id, &canonical_cwd, cols, rows, on_output, on_exit)
+    })
+    .await?;
+    state.store_session(session)?;
+    tracing::info!(session_id = session_id.get(), "shell spawned");
+    Ok(session_id.get())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn write_pty(
+    state: State<'_, AppState>,
+    session_id: u64,
+    data: String,
+) -> Result<(), AppError> {
+    let bytes = STANDARD.decode(data.as_bytes()).map_err(|error| {
+        tracing::warn!(%error, "pty input was not valid base64");
+        AppError::Internal
+    })?;
+    let session = state
+        .active_session()
+        .filter(|session| session.id() == SessionId(session_id))
+        .ok_or(AppError::NoSession)?;
+    run_blocking(move || session.write_bytes(&bytes)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn resize_pty(
+    state: State<'_, AppState>,
+    session_id: u64,
+    cols: u16,
+    rows: u16,
+) -> Result<(), AppError> {
+    let session = state
+        .active_session()
+        .filter(|session| session.id() == SessionId(session_id))
+        .ok_or(AppError::NoSession)?;
+    run_blocking(move || session.resize(cols, rows)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn kill_pty(state: State<'_, AppState>, session_id: u64) -> Result<(), AppError> {
+    let _guard = state.session_ops.lock().await;
+    if let Some(session) = state.take_session_with_id(SessionId(session_id)) {
+        run_blocking(move || {
+            session.shutdown();
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(())
+}

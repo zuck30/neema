@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>neema</title>
+    <link data-trunk rel="css" href="static/xterm.css" />
+    <link data-trunk rel="css" href="styles.css" />
+    <link data-trunk rel="copy-file" href="static/xterm_bridge.js" />
+    <link data-trunk rel="copy-file" href="static/app-logo.png" />
+    <script src="/xterm_bridge.js"></script>
+    <link
+      data-trunk
+      rel="rust"
+      data-bin="neema-ui"
+      data-wasm-opt-params="--enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-reference-types --enable-mutable-globals --enable-sign-ext --enable-multivalue"
+    />
+  </head>
+  <body></body>
+</html>

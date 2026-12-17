@@ -1,0 +1,24 @@
+[workspace]
+members = ["crates/ui", "src-tauri"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# Keep the wasm target_features section for wasm-bindgen; trunks's wasm-opt
+# pass still strips and optimizes the final wasm artifact.
+[profile.release.package.neema-ui]
+strip = false

@@ -1,0 +1,200 @@
+import { Terminal } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import { WebLinksAddon } from '@xterm/addon-web-links';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+const NEEMA_THEME = {
+  background: '#000000',
+  foreground: '#d4d4d4',
+  cursor: '#6FE0B0',
+  cursorAccent: '#000000',
+  selectionBackground: '#264f78',
+  selectionForeground: '#ffffff',
+  black: '#000000',
+  red: '#cd3131',
+  green: '#0dbc79',
+  yellow: '#e5e510',
+  blue: '#2472c8',
+  magenta: '#bc3fbc',
+  cyan: '#11a8cd',
+  white: '#e5e5e5',
+  brightBlack: '#666666',
+  brightRed: '#f14c4c',
+  brightGreen: '#23d18b',
+  brightYellow: '#f5f543',
+  brightBlue: '#3b8eea',
+  brightMagenta: '#d670d6',
+  brightCyan: '#29b8db',
+  brightWhite: '#e5e5e5',
+};
+
+const MONO_FONT =
+  '"SFMono-Regular", "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace';
+
+let term = null;
+let fitAddon = null;
+let containerObserver = null;
+let fitFrame = null;
+let lastCols = 0;
+let lastRows = 0;
+let lastAlternate = null;
+let handlers = null;
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+function checkAlternate() {
+  if (!term || !handlers) return;
+  const alternate = term.buffer.active.type === 'alternate';
+  if (alternate !== lastAlternate) {
+    lastAlternate = alternate;
+    handlers.onAlternate(alternate);
+  }
+}
+
+function scheduleFit() {
+  if (fitFrame !== null) return;
+  fitFrame = requestAnimationFrame(() => {
+    fitFrame = null;
+    if (!term || !fitAddon) return;
+    try {
+      fitAddon.fit();
+    } catch {
+      return;
+    }
+    if (term.cols !== lastCols || term.rows !== lastRows) {
+      lastCols = term.cols;
+      lastRows = term.rows;
+      if (handlers) handlers.onResize(term.cols, term.rows);
+    }
+  });
+}
+
+function mountTerminal(container, onData, onResize, onAlternate) {
+  if (term || !container) return false;
+  handlers = { onData, onResize, onAlternate };
+  term = new Terminal({
+    theme: NEEMA_THEME,
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    lineHeight: 1.35,
+    letterSpacing: 0,
+    cursorBlink: true,
+    cursorStyle: 'bar',
+    scrollback: 10000,
+    allowTransparency: false,
+    rightClickSelectsWord: true,
+    macOptionIsMeta: false,
+  });
+  fitAddon = new FitAddon();
+  term.loadAddon(fitAddon);
+  term.loadAddon(
+    new WebLinksAddon((_event, uri) => {
+      try {
+        window.open(uri, '_blank', 'noopener,noreferrer');
+      } catch {
+        // External links stay best-effort.
+      }
+    }),
+  );
+  term.open(container);
+
+  term.onData((data) => {
+    if (!handlers) return;
+    const bytes = new TextEncoder().encode(data);
+    handlers.onData(bytesToBase64(bytes));
+  });
+
+  term.attachCustomKeyEventHandler((event) => {
+    if (event.type !== 'keydown') return true;
+    if (event.metaKey && event.key.toLowerCase() === 'c' && term.hasSelection()) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(term.getSelection()).catch(() => {});
+      }
+      return false;
+    }
+    return true;
+  });
+
+  if (term.buffer && term.buffer.onBufferChange) {
+    term.buffer.onBufferChange(() => checkAlternate());
+  }
+
+  containerObserver = new ResizeObserver(() => scheduleFit());
+  containerObserver.observe(container);
+
+  // Fit synchronously once so the shell starts even when rAF is throttled
+  // (for example while the window is occluded).
+  try {
+    fitAddon.fit();
+  } catch {
+    // The observer will retry once the container has real dimensions.
+  }
+  lastCols = term.cols;
+  lastRows = term.rows;
+  if (handlers) handlers.onResize(term.cols, term.rows);
+  scheduleFit();
+  return true;
+}
+
+function writeBase64(data) {
+  if (!term) return;
+  term.write(base64ToBytes(data), () => checkAlternate());
+}
+
+function clearTerminal() {
+  if (term) term.clear();
+}
+
+function resetTerminal() {
+  if (!term) return;
+  term.reset();
+  checkAlternate();
+  scheduleFit();
+}
+
+function focusTerminal() {
+  if (term) term.focus();
+}
+
+function pasteText(text) {
+  if (term && typeof text === 'string') term.paste(text);
+}
+
+function terminalSize() {
+  return term ? [term.cols, term.rows] : [80, 24];
+}
+
+function isAlternate() {
+  if (!term) return false;
+  return term.buffer.active.type === 'alternate';
+}
+
+window.__neema = {
+  invoke: (command, args) => invoke(command, args ?? {}),
+  listen: (event, handler) => listen(event, (received) => handler(received.payload)),
+  mountTerminal,
+  writeBase64,
+  clearTerminal,
+  resetTerminal,
+  focusTerminal,
+  pasteText,
+  terminalSize,
+  isAlternate,
+};

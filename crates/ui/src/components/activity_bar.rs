@@ -1,0 +1,33 @@
+use leptos::prelude::*;
+
+use crate::store::AppStore;
+
+use super::icons::{ExplorerIcon, TerminalIcon};
+
+#[component]
+pub fn ActivityBar() -> impl IntoView {
+    let store = expect_context::<AppStore>();
+
+    view! {
+        <nav class="activitybar" aria-label="primary">
+            <button
+                class="activity-btn"
+                class:active=move || store.sidebar_visible.get()
+                on:click=move |_| store.toggle_sidebar()
+                title="Explorer"
+                aria-label="toggle explorer"
+            >
+                <ExplorerIcon />
+            </button>
+            <button
+                class="activity-btn"
+                disabled=move || store.folder.get().is_none()
+                on:click=move |_| store.focus_terminal_shortcut()
+                title="Terminal (⌘`)"
+                aria-label="focus terminal"
+            >
+                <TerminalIcon />
+            </button>
+        </nav>
+    }
+}

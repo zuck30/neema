@@ -1,0 +1,9 @@
+[build]
+target = "crates/ui/index.html"
+dist = "crates/ui/dist"
+public_url = "/"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 1420
+open = false
