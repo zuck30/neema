@@ -3,11 +3,13 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 
 use crate::bridge;
+use crate::layout::LayoutState;
 use crate::store::{AppStore, ShellStatus};
 
 #[component]
 pub fn TerminalPane() -> impl IntoView {
     let store = expect_context::<AppStore>();
+    let layout = expect_context::<LayoutState>();
     let terminal_ref = NodeRef::<leptos::html::Div>::new();
 
     Effect::new(move |_| {
@@ -43,24 +45,22 @@ pub fn TerminalPane() -> impl IntoView {
     });
 
     view! {
-        <section class="terminal-pane">
+        <section
+            class="terminal-pane"
+            class:full=move || store.terminal_maximized.get() || store.alternate_screen.get()
+            style=move || {
+                if store.terminal_maximized.get() || store.alternate_screen.get() {
+                    String::new()
+                } else {
+                    format!("height: {}px", layout.panel_height.get())
+                }
+            }
+        >
             <header class="panel-header">
                 <div class="panel-tabs">
                     <span class="panel-tab">"Terminal"</span>
                 </div>
                 <div class="panel-actions">
-                    <span class="panel-meta">
-                        {move || {
-                            let shell = store.shell_name.get();
-                            match store.shell_status.get() {
-                                ShellStatus::Idle => format!("{shell} is idle"),
-                                ShellStatus::Starting => format!("{shell} is starting"),
-                                ShellStatus::Running => format!("{shell} is running"),
-                                ShellStatus::Exited(_) => format!("{shell} exited"),
-                                ShellStatus::Failed(_) => format!("{shell} failed to start"),
-                            }
-                        }}
-                    </span>
                     <button
                         class="icon-btn small"
                         on:click=move |_| store.clear_terminal_shortcut()

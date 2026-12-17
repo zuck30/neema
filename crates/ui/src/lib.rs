@@ -2,6 +2,7 @@ pub mod app;
 pub mod bridge;
 pub mod components;
 pub mod file_icons;
+pub mod layout;
 pub mod store;
 pub mod syntax;
 pub mod tauri_api;

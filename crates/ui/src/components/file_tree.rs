@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+use crate::layout::LayoutState;
 use crate::store::{AppStore, NewEntryKind};
 use crate::tree_state::{Row, RowKind, TreeStore, TREE_INDENT_PX};
 
@@ -8,10 +9,14 @@ use super::icons::{ChevronDown, ChevronRight, CloseIcon, FileIcon, FolderIcon, F
 #[component]
 pub fn FileTree() -> impl IntoView {
     let store = expect_context::<AppStore>();
+    let layout = expect_context::<LayoutState>();
     let tree = store.tree;
 
     view! {
-        <aside class="sidebar">
+        <aside
+            class="sidebar"
+            style=move || format!("width: {}px", layout.sidebar_width.get())
+        >
             <div class="sidebar-header">
                 <span class="sidebar-title">"Explorer"</span>
                 <div class="sidebar-actions">

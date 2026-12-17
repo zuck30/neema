@@ -4,23 +4,34 @@ use leptos::prelude::*;
 use crate::components::activity_bar::ActivityBar;
 use crate::components::editor_pane::EditorPane;
 use crate::components::file_tree::FileTree;
+use crate::components::resize_handle::{HorizontalHandle, VerticalHandle};
 use crate::components::status_bar::StatusBar;
 use crate::components::terminal_pane::TerminalPane;
 use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
 use crate::components::welcome::WelcomeScreen;
+use crate::layout::LayoutState;
 use crate::store::AppStore;
 
 #[component]
 pub fn App() -> impl IntoView {
     let store = AppStore::new();
+    let layout = LayoutState::new();
     provide_context(store);
+    provide_context(layout);
+    layout.install_persistence();
     store.start();
 
     let key_listener = window_event_listener(ev::keydown, move |event| {
         handle_shortcut(store, &event);
     });
-    on_cleanup(move || key_listener.remove());
+    let resize_listener = window_event_listener(ev::resize, move |_| {
+        layout.reclamp_for_viewport();
+    });
+    on_cleanup(move || {
+        key_listener.remove();
+        resize_listener.remove();
+    });
 
     view! {
         <div class="app-shell">
@@ -28,12 +39,12 @@ pub fn App() -> impl IntoView {
 
             <div class="workbench">
                 <ActivityBar />
-                {move || {
-                    store
-                        .sidebar_visible
-                        .get()
-                        .then(|| view! { <FileTree /> })
-                }}
+                <Show when=move || store.sidebar_visible.get()>
+                    <FileTree />
+                </Show>
+                <Show when=move || store.sidebar_visible.get()>
+                    <VerticalHandle />
+                </Show>
                 <main class="main-area">
                     <Show
                         when=move || store.folder.get().is_some()
@@ -44,6 +55,11 @@ pub fn App() -> impl IntoView {
                                 let show_editor = !store.alternate_screen.get()
                                     && !store.terminal_maximized.get();
                                 show_editor.then(|| view! { <EditorPane /> })
+                            }}
+                            {move || {
+                                let show_editor = !store.alternate_screen.get()
+                                    && !store.terminal_maximized.get();
+                                show_editor.then(|| view! { <HorizontalHandle /> })
                             }}
                             <TerminalPane />
                         </div>
@@ -96,7 +112,7 @@ fn handle_shortcut(store: AppStore, event: &web_sys::KeyboardEvent) {
                 store.pick_folder_flow();
             }
         }
-    } else if code == "Backquote" || key == "`" {
+    } else if key == "f" && !shift {
         event.prevent_default();
         if !event.repeat() {
             store.focus_terminal_shortcut();

@@ -21,7 +21,7 @@ pub fn ActivityBar() -> impl IntoView {
                 class="activity-btn"
                 disabled=move || store.folder.get().is_none()
                 on:click=move |_| store.focus_terminal_shortcut()
-                title="Terminal (⌘`)"
+                title="Terminal (⌘F)"
                 aria-label="focus terminal"
             >
                 <img class="flaticon" src="/flaticon-terminal.png" alt="" />

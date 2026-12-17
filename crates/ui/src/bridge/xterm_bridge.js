@@ -7,7 +7,7 @@ import { listen } from '@tauri-apps/api/event';
 const NEEMA_THEME = {
   background: '#000000',
   foreground: '#d4d4d4',
-  cursor: '#6FE0B0',
+  cursor: '#facc15',
   cursorAccent: '#000000',
   selectionBackground: '#264f78',
   selectionForeground: '#ffffff',

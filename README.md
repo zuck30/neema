@@ -2,7 +2,7 @@
     <img src="icons/app-icon.png" alt="neema app icon" width="120">
 </p>
 
-## neema is a minimal rust workbench for files, code and cli agents.
+# neema is a minimal rust workbench for files, code and cli agents.
 
 <p align="center">
     <img src="assets/neema.webp" alt="neema workbench" width="800">
@@ -14,9 +14,9 @@
 [![](https://img.shields.io/badge/leptos-0.8-58a6ff?style=flat-square&labelColor=0d1117)](https://leptos.dev)
 [![](https://img.shields.io/badge/platform-macos%20apple%20silicon-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema)
 
-## the goal was simple: a minimal workspace to see my file trees, edit code and run my cli agents, with files, editor and terminal as the whole interface.
+# the goal was simple: a minimal workspace to see my file trees, edit code and run my cli agents, with files, editor and terminal as the whole interface.
 
-## what neema does.
+# what neema does.
 
 <table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
   <tr><th style="border: 1px solid #8b949e; padding: 8px;">what neema does</th></tr>
@@ -30,7 +30,7 @@
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a pure black workbench palette.</td></tr>
 </table>
 
-## technologies i built neema with.
+# technologies i built neema with.
 
 <p>
 <img src="https://skillicons.dev/icons?i=rust,js,html,css,nodejs,npm,git,github,apple,bash,vscode&perline=11"/>
@@ -47,7 +47,7 @@
 <img src="https://img.shields.io/badge/vscode--icons-file%20icons-58a6ff?style=flat-square" alt="vscode-icons" />
 </p>
 
-## architecture map.
+# architecture map.
 
 ```text
 neema/
@@ -94,7 +94,7 @@ neema/
   icons/                         source app icon and folder drop icon
 ```
 
-### backend commands
+# backend commands
 
 the frontend calls only these typed commands:
 
@@ -114,7 +114,7 @@ the frontend calls only these typed commands:
 
 backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses tauri window events.
 
-## my workflow inside neema.
+# my workflow inside neema.
 
 <table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
   <tr>
@@ -139,7 +139,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   </tr>
 </table>
 
-## shortcuts i use every day.
+# shortcuts i use every day.
 
 <table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
   <tr>
@@ -151,13 +151,13 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘S</code></td><td style="border: 1px solid #8b949e; padding: 8px;">save active editor tab</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘B</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle explorer sidebar</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘J</code></td><td style="border: 1px solid #8b949e; padding: 8px;">maximize or restore terminal panel</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘`</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘K</code></td><td style="border: 1px solid #8b949e; padding: 8px;">clear terminal viewport when not in a full-screen app</td></tr>
 </table>
 
 shortcuts that could conflict with a full-screen terminal app are skipped while the alternate screen buffer is active.
 
-## build and run neema.
+# build and run neema.
 
 requirements: macos on apple silicon, rust stable with the `wasm32-unknown-unknown` target, node.js 20 or newer, npm and trunk 0.22 or newer.
 
@@ -179,7 +179,7 @@ bash scripts/smoke.sh
 
 `bash scripts/smoke.sh` is the ci gate. it runs `cargo fmt --all --check`, clippy for the workspace and wasm target, `cargo test --workspace`, the bridge build and `trunk build --release`.
 
-## performance notes.
+# performance notes.
 
 measured with the release build on apple silicon and trunk 0.22.2:
 
@@ -199,7 +199,7 @@ measured with the release build on apple silicon and trunk 0.22.2:
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">editable file limit</td><td style="border: 1px solid #8b949e; padding: 8px;">2 MiB</td></tr>
 </table>
 
-## <img src="assets/icons/emoji/handshake.webp" alt="" width="30" height="30" align="absmiddle"> security and privacy.
+# <img src="assets/icons/emoji/handshake.webp" alt="" width="30" height="30" align="absmiddle"> security and privacy.
 
 - no analytics, telemetry, accounts or network calls in the app.
 - strict content security policy; only local assets are loaded.
@@ -207,7 +207,7 @@ measured with the release build on apple silicon and trunk 0.22.2:
 - capabilities are limited to event listening and window dragging for the single main window.
 - environment variables and secrets are never logged.
 
-## <img src="assets/icons/emoji/duck.webp" alt="" width="30" height="30" align="absmiddle"> tests i run before pushing.
+# <img src="assets/icons/emoji/duck.webp" alt="" width="30" height="30" align="absmiddle"> tests i run before pushing.
 
 - backend unit tests cover error mapping, path canonicalization, tree sorting and filtering, ignored folders, pagination, utf-8 and size guards, symlink escape rejection, file and folder creation, recent folder persistence and watcher path reduction.
 - backend integration test spawns a real pty, runs a command, checks output, resizes, exits and verifies cleanup.

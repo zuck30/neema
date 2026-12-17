@@ -241,7 +241,7 @@ fn EmptyEditor() -> impl IntoView {
                 <span><kbd>"⌘O"</kbd>" open folder"</span>
                 <span><kbd>"⌘S"</kbd>" save file"</span>
                 <span><kbd>"⌘B"</kbd>" toggle explorer"</span>
-                <span><kbd>"⌘`"</kbd>" focus terminal"</span>
+                <span><kbd>"⌘F"</kbd>" focus terminal"</span>
             </div>
         </div>
     }
