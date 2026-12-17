@@ -1,4 +1,8 @@
-## <img src="assets/icons/emoji/planet.webp" alt="" width="30" height="30" align="absmiddle"> neema, a small desktop workbench written in rust.
+<p align="center">
+    <img src="icons/app-icon.png" alt="neema app icon" width="120">
+</p>
+
+## neema, a small desktop workbench written in rust.
 
 <p align="center">
     <img src="assets/neema.webp" alt="neema workbench" width="800">
@@ -10,11 +14,9 @@
 [![](https://img.shields.io/badge/leptos-0.8-58a6ff?style=flat-square&labelColor=0d1117)](https://leptos.dev)
 [![](https://img.shields.io/badge/platform-macos%20apple%20silicon-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema)
 
-## <img src="assets/icons/emoji/wave.webp" alt="" width="30" height="30" align="absmiddle"> **neema** is a small desktop workbench written in rust. it gives you a clean workspace with a file explorer, a multi-tab text editor and a real integrated terminal. open any folder, edit text and code, and run shell commands or cli coding agents.
+## the goal was simple: see my file trees, edit code and run my cli agents in one huge space. minimal: files, editor, terminal.
 
-the frontend is compiled from rust to webassembly with leptos. the backend, terminal session, filesystem access and directory watcher are all rust. the only javascript is a tiny bridge that mounts xterm.js and forwards terminal bytes and backend calls. i built it because i spend all day in a terminal and an editor, and i wanted both to feel instant, quiet and mine.
-
-## <img src="assets/icons/emoji/wrench.webp" alt="" width="30" height="30" align="absmiddle"> what neema does.
+## what neema does.
 
 - black vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel and status bar.
 - multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col` and syntax coloring for common languages.
@@ -25,7 +27,7 @@ the frontend is compiled from rust to webassembly with leptos. the backend, term
 - folder workflows with a native folder picker, drag and drop, a recent folders menu and automatic reopening of the last folder.
 - oxanium interface font, flat icon buttons and a pure black workbench palette.
 
-## <img src="assets/icons/emoji/laptop.webp" alt="" width="30" height="30" align="absmiddle"> technologies i built neema with.
+## technologies i built neema with.
 
 <p>
 <img src="https://skillicons.dev/icons?i=rust,js,html,css,nodejs,npm,git,github,apple,bash,vscode&perline=11"/>
@@ -42,7 +44,7 @@ the frontend is compiled from rust to webassembly with leptos. the backend, term
 <img src="https://img.shields.io/badge/vscode--icons-file%20icons-58a6ff?style=flat-square" alt="vscode-icons" />
 </p>
 
-## <img src="assets/icons/emoji/planet.webp" alt="" width="30" height="30" align="absmiddle"> architecture map.
+## architecture map.
 
 ```text
 neema/
@@ -108,7 +110,7 @@ the frontend calls only these typed commands:
 
 backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses tauri window events.
 
-## <img src="assets/icons/emoji/gamepad.webp" alt="" width="30" height="30" align="absmiddle"> my workflow inside neema.
+## my workflow inside neema.
 
 <table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
   <tr>
@@ -133,7 +135,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   </tr>
 </table>
 
-## <img src="assets/icons/emoji/keyboard.webp" alt="" width="30" height="30" align="absmiddle"> shortcuts i use every day.
+## shortcuts i use every day.
 
 <table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
   <tr>
@@ -151,7 +153,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
 
 shortcuts that could conflict with a full-screen terminal app are skipped while the alternate screen buffer is active.
 
-## <img src="assets/icons/emoji/wrench.webp" alt="" width="30" height="30" align="absmiddle"> build and run neema.
+## build and run neema.
 
 requirements: macos on apple silicon, rust stable with the `wasm32-unknown-unknown` target, node.js 20 or newer, npm and trunk 0.22 or newer.
 
@@ -173,7 +175,7 @@ bash scripts/smoke.sh
 
 `bash scripts/smoke.sh` is the ci gate. it runs `cargo fmt --all --check`, clippy for the workspace and wasm target, `cargo test --workspace`, the bridge build and `trunk build --release`.
 
-## <img src="assets/icons/emoji/bulb.webp" alt="" width="30" height="30" align="absmiddle"> performance notes.
+## performance notes.
 
 measured with the release build on apple silicon and trunk 0.22.2:
 
