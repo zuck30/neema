@@ -12,7 +12,7 @@ pub fn WelcomeScreen() -> impl IntoView {
         <main class="welcome">
             <div class="welcome-inner">
                 <div class="welcome-brand">
-                    <img class="welcome-logo" src="/app-logo.png" alt="" />
+                    <img class="welcome-logo" src="/app-icon.png" alt="" />
                     <span>"neema"</span>
                 </div>
                 <p class="welcome-tagline">

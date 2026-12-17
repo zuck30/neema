@@ -3,8 +3,6 @@ use leptos::prelude::*;
 use crate::store::AppStore;
 use crate::syntax::Language;
 
-use super::icons::GitBranchIcon;
-
 #[component]
 pub fn StatusBar() -> impl IntoView {
     let store = expect_context::<AppStore>();
@@ -18,7 +16,7 @@ pub fn StatusBar() -> impl IntoView {
                     Some(
                         view! {
                             <span class="status-item" title="git branch">
-                                <GitBranchIcon />
+                                <img class="flaticon" src="/flaticon-git.png" alt="" />
                                 <span>{branch}</span>
                                 {folder
                                     .git_dirty

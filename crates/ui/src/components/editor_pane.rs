@@ -4,7 +4,7 @@ use wasm_bindgen::JsCast;
 use crate::store::{AppStore, EditorTab};
 use crate::syntax::Language;
 
-use super::icons::{file_badge, ChevronRight, CloseIcon, ErrorIcon, SaveIcon};
+use super::icons::{ChevronRight, CloseIcon, ErrorIcon, FileIcon, SaveIcon};
 
 #[component]
 pub fn EditorPane() -> impl IntoView {
@@ -26,36 +26,42 @@ pub fn EditorPane() -> impl IntoView {
 
     view! {
         <section class="editor-pane">
-            <div class="tabs-bar">
-                <div class="tabs-scroll" role="tablist">
-                    {move || {
-                        editor
-                            .tabs
-                            .get()
-                            .into_iter()
-                            .map(|tab| render_tab(store, tab))
-                            .collect_view()
-                    }}
-                </div>
-                <div class="tabs-actions">
-                    {move || {
-                        let tab = editor.active_tab.get()?;
-                        (tab.dirty || tab.saving).then(|| {
-                            view! {
-                                <button
-                                    class="btn-ghost small save-btn"
-                                    disabled=tab.saving || tab.loading
-                                    on:click=move |_| store.save_file()
-                                    title="Save (⌘S)"
-                                >
-                                    <SaveIcon />
-                                    <span>{if tab.saving { "Saving…" } else { "Save" }}</span>
-                                </button>
-                            }
-                        })
-                    }}
-                </div>
-            </div>
+            {move || {
+                (!is_empty.get()).then(|| {
+                    view! {
+                        <div class="tabs-bar">
+                            <div class="tabs-scroll" role="tablist">
+                                {move || {
+                                    editor
+                                        .tabs
+                                        .get()
+                                        .into_iter()
+                                        .map(|tab| render_tab(store, tab))
+                                        .collect_view()
+                                }}
+                            </div>
+                            <div class="tabs-actions">
+                                {move || {
+                                    let tab = editor.active_tab.get()?;
+                                    (tab.dirty || tab.saving).then(|| {
+                                        view! {
+                                            <button
+                                                class="btn-ghost small save-btn"
+                                                disabled=tab.saving || tab.loading
+                                                on:click=move |_| store.save_file()
+                                                title="Save (⌘S)"
+                                            >
+                                                <SaveIcon />
+                                                <span>{if tab.saving { "Saving…" } else { "Save" }}</span>
+                                            </button>
+                                        }
+                                    })
+                                }}
+                            </div>
+                        </div>
+                    }
+                })
+            }}
 
             {move || render_breadcrumbs(store)}
 
@@ -101,8 +107,8 @@ fn render_tab(store: AppStore, tab: EditorTab) -> AnyView {
     let active_path = tab.path.clone();
     let title = tab.path.clone();
     let name = tab.name.clone();
+    let icon_name = tab.name.clone();
     let dirty = tab.dirty;
-    let badge = file_badge(&name);
     view! {
         <div
             class="tab"
@@ -112,7 +118,7 @@ fn render_tab(store: AppStore, tab: EditorTab) -> AnyView {
             title=title
             on:click=move |_| store.activate_tab(click_path.clone())
         >
-            {badge}
+            <FileIcon name=icon_name />
             <span class="tab-name">{name.clone()}</span>
             <button
                 class="tab-close"
@@ -165,12 +171,12 @@ fn render_breadcrumbs(store: AppStore) -> Option<AnyView> {
                         .enumerate()
                         .map(|(index, part)| {
                             let is_last = index == last_index;
-                            let badge = is_last.then(|| file_badge(&file_name));
+                            let icon_name = file_name.clone();
                             view! {
                                 <span class="breadcrumb-item" class:last=is_last>
                                     {(index > 0)
                                         .then(|| view! { <span class="breadcrumb-sep"><ChevronRight /></span> })}
-                                    {badge}
+                                    {is_last.then(|| view! { <FileIcon name=icon_name /> })}
                                     <span>{part}</span>
                                 </span>
                             }
@@ -187,13 +193,13 @@ fn render_breadcrumbs(store: AppStore) -> Option<AnyView> {
 fn EmptyEditor() -> impl IntoView {
     view! {
         <div class="editor-empty">
-            <img class="editor-empty-logo" src="/app-logo.png" alt="" />
+            <img class="editor-empty-logo" src="/app-icon.png" alt="" />
             <div class="editor-empty-title">"neema"</div>
             <div class="editor-empty-hint">"Select a file in the Explorer to start editing."</div>
             <div class="editor-empty-keys">
                 <span><kbd>"⌘O"</kbd>" open folder"</span>
                 <span><kbd>"⌘S"</kbd>" save file"</span>
-                <span><kbd>"⌘⇧P"</kbd>" focus composer"</span>
+                <span><kbd>"⌘B"</kbd>" toggle explorer"</span>
                 <span><kbd>"⌘`"</kbd>" focus terminal"</span>
             </div>
         </div>

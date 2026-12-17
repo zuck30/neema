@@ -27,6 +27,10 @@ pub enum AppError {
     FileTooLarge,
     #[error("file is not valid text")]
     NotText,
+    #[error("a file or folder with that name already exists")]
+    AlreadyExists,
+    #[error("enter a valid name")]
+    InvalidName,
     #[error("terminal session is not running")]
     NoSession,
     #[error("terminal session is already running")]
@@ -56,6 +60,8 @@ impl AppError {
             Self::InvalidPath => "invalid_path",
             Self::FileTooLarge => "file_too_large",
             Self::NotText => "not_text",
+            Self::AlreadyExists => "already_exists",
+            Self::InvalidName => "invalid_name",
             Self::NoSession => "no_session",
             Self::SessionExists => "session_exists",
             Self::ShellFailed => "shell_failed",

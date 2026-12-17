@@ -23,4 +23,23 @@ await copyFile(
   resolve(root, 'node_modules/@xterm/xterm/css/xterm.css'),
   resolve(outDir, 'xterm.css'),
 );
-await copyFile(resolve(root, 'icons/app-logo.png'), resolve(outDir, 'app-logo.png'));
+await copyFile(resolve(root, 'icons/app-icon.png'), resolve(outDir, 'app-icon.png'));
+
+const flaticons = [
+  'delete',
+  'retry',
+  'up-arrow',
+  'view',
+  'unview',
+  'explorer',
+  'terminal',
+  'git',
+  'new-file',
+  'new-folder',
+];
+for (const name of flaticons) {
+  await copyFile(
+    resolve(root, 'crates/ui/flaticons', `${name}.png`),
+    resolve(outDir, `flaticon-${name}.png`),
+  );
+}

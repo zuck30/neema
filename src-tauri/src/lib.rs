@@ -48,6 +48,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             commands::list_dir,
             commands::read_file,
             commands::write_file,
+            commands::create_entry,
             commands::get_bootstrap,
             commands::spawn_shell,
             commands::write_pty,

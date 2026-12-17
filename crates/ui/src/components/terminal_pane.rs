@@ -5,9 +5,6 @@ use wasm_bindgen::JsCast;
 use crate::bridge;
 use crate::store::{AppStore, ShellStatus};
 
-use super::command_composer::CommandComposer;
-use super::icons::{ClearIcon, MaximizePanelIcon, RestorePanelIcon};
-
 #[component]
 pub fn TerminalPane() -> impl IntoView {
     let store = expect_context::<AppStore>();
@@ -53,7 +50,16 @@ pub fn TerminalPane() -> impl IntoView {
                 </div>
                 <div class="panel-actions">
                     <span class="panel-meta">
-                        {move || format!("{} · {}", store.shell_name.get(), store.shell_status.get().label())}
+                        {move || {
+                            let shell = store.shell_name.get();
+                            match store.shell_status.get() {
+                                ShellStatus::Idle => format!("{shell} is idle"),
+                                ShellStatus::Starting => format!("{shell} is starting"),
+                                ShellStatus::Running => format!("{shell} is running"),
+                                ShellStatus::Exited(_) => format!("{shell} exited"),
+                                ShellStatus::Failed(_) => format!("{shell} failed to start"),
+                            }
+                        }}
                     </span>
                     <button
                         class="icon-btn small"
@@ -61,7 +67,7 @@ pub fn TerminalPane() -> impl IntoView {
                         title="Clear Terminal (⌘K)"
                         aria-label="clear terminal"
                     >
-                        <ClearIcon />
+                        <img class="flaticon" src="/flaticon-delete.png" alt="" />
                     </button>
                     <button
                         class="icon-btn small"
@@ -75,13 +81,12 @@ pub fn TerminalPane() -> impl IntoView {
                         }
                         aria-label="toggle panel size"
                     >
-                        {move || {
-                            if store.terminal_maximized.get() {
-                                view! { <RestorePanelIcon /> }.into_any()
-                            } else {
-                                view! { <MaximizePanelIcon /> }.into_any()
-                            }
-                        }}
+                        <img
+                            class="flaticon"
+                            class:rotated=move || store.terminal_maximized.get()
+                            src="/flaticon-up-arrow.png"
+                            alt=""
+                        />
                     </button>
                 </div>
             </header>
@@ -124,11 +129,6 @@ pub fn TerminalPane() -> impl IntoView {
                     _ => None,
                 }}
             </div>
-            {move || {
-                store
-                    .is_composer_visible()
-                    .then(|| view! { <CommandComposer /> })
-            }}
         </section>
     }
 }

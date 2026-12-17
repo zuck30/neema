@@ -1,5 +1,3 @@
-use base64::engine::general_purpose::STANDARD;
-use base64::Engine;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -74,6 +72,13 @@ pub struct FilePayload {
 pub struct SavedFile {
     pub path: String,
     pub size: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CreatedEntry {
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -170,6 +175,18 @@ pub async fn write_file(path: &str, content: &str) -> Result<SavedFile, ApiError
     call("write_file", json!({ "path": path, "content": content })).await
 }
 
+pub async fn create_entry(
+    parent_path: &str,
+    name: &str,
+    is_dir: bool,
+) -> Result<CreatedEntry, ApiError> {
+    call(
+        "create_entry",
+        json!({ "parent_path": parent_path, "name": name, "is_dir": is_dir }),
+    )
+    .await
+}
+
 pub async fn get_bootstrap() -> Result<Bootstrap, ApiError> {
     call("get_bootstrap", json!({})).await
 }
@@ -204,11 +221,6 @@ pub async fn kill_pty(session_id: u64) -> Result<(), ApiError> {
     invoke_raw("kill_pty", json!({ "session_id": session_id }))
         .await
         .map(|_| ())
-}
-
-/// Encode composer text the same way xterm's base64 byte stream expects.
-pub fn encode_pty_text(text: &str) -> String {
-    STANDARD.encode(text.as_bytes())
 }
 
 /// Subscribe to a backend event with a typed payload for the lifetime of the window.

@@ -81,11 +81,6 @@ fn handle_shortcut(store: AppStore, event: &web_sys::KeyboardEvent) {
         store.recent_menu_open.set(false);
         return;
     }
-    if key == "escape" && store.composer_history_open.get_untracked() {
-        event.prevent_default();
-        store.composer_history_open.set(false);
-        return;
-    }
     if !event.meta_key() || event.alt_key() || event.ctrl_key() {
         return;
     }
@@ -105,14 +100,6 @@ fn handle_shortcut(store: AppStore, event: &web_sys::KeyboardEvent) {
         event.prevent_default();
         if !event.repeat() {
             store.focus_terminal_shortcut();
-        }
-    } else if key == "p" && shift {
-        if store.alternate_screen.get_untracked() {
-            return;
-        }
-        event.prevent_default();
-        if !event.repeat() {
-            store.focus_composer_shortcut();
         }
     } else if key == "k" && !shift {
         if store.alternate_screen.get_untracked() {

@@ -2,8 +2,6 @@ use leptos::prelude::*;
 
 use crate::store::AppStore;
 
-use super::icons::{ExplorerIcon, TerminalIcon};
-
 #[component]
 pub fn ActivityBar() -> impl IntoView {
     let store = expect_context::<AppStore>();
@@ -17,7 +15,7 @@ pub fn ActivityBar() -> impl IntoView {
                 title="Explorer"
                 aria-label="toggle explorer"
             >
-                <ExplorerIcon />
+                <img class="flaticon" src="/flaticon-explorer.png" alt="" />
             </button>
             <button
                 class="activity-btn"
@@ -26,7 +24,7 @@ pub fn ActivityBar() -> impl IntoView {
                 title="Terminal (⌘`)"
                 aria-label="focus terminal"
             >
-                <TerminalIcon />
+                <img class="flaticon" src="/flaticon-terminal.png" alt="" />
             </button>
         </nav>
     }

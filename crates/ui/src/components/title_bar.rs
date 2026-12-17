@@ -11,7 +11,7 @@ pub fn TitleBar() -> impl IntoView {
     view! {
         <header class="titlebar" data-tauri-drag-region="">
             <div class="titlebar-left" data-tauri-drag-region="">
-                <img class="titlebar-logo" src="/app-logo.png" alt="" data-tauri-drag-region="" />
+                <img class="titlebar-logo" src="/app-icon.png" alt="" data-tauri-drag-region="" />
                 <button
                     class="icon-btn"
                     on:click=move |_| store.pick_folder_flow()

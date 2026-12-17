@@ -1,5 +1,4 @@
 pub mod activity_bar;
-pub mod command_composer;
 pub mod editor_pane;
 pub mod file_tree;
 pub mod icons;

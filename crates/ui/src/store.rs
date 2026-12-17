@@ -4,7 +4,6 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::bridge;
-use crate::history::CommandHistory;
 use crate::tauri_api::{
     self, ApiError, DragDropPayload, FsChangedPayload, OpenedFolder, PtyExitPayload,
     PtyOutputPayload,
@@ -25,6 +24,12 @@ pub enum ToastKind {
 pub struct Toast {
     pub kind: ToastKind,
     pub message: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NewEntryKind {
+    File,
+    Folder,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -150,12 +155,11 @@ pub struct AppStore {
     pub terminal_rows: RwSignal<u16>,
     pub terminal_ready: RwSignal<bool>,
     pub alternate_screen: RwSignal<bool>,
-    pub composer_input: RwSignal<String>,
-    pub composer_history_open: RwSignal<bool>,
-    pub history: RwSignal<CommandHistory>,
     pub recent_menu_open: RwSignal<bool>,
     pub drag_active: RwSignal<bool>,
-    pub focus_composer: RwSignal<u32>,
+    pub new_entry_kind: RwSignal<Option<NewEntryKind>>,
+    pub new_entry_name: RwSignal<String>,
+    pub creating_entry: RwSignal<bool>,
 }
 
 impl Default for AppStore {
@@ -186,12 +190,11 @@ impl AppStore {
             terminal_rows: RwSignal::new(24),
             terminal_ready: RwSignal::new(false),
             alternate_screen: RwSignal::new(false),
-            composer_input: RwSignal::new(String::new()),
-            composer_history_open: RwSignal::new(false),
-            history: RwSignal::new(CommandHistory::default()),
             recent_menu_open: RwSignal::new(false),
             drag_active: RwSignal::new(false),
-            focus_composer: RwSignal::new(0),
+            new_entry_kind: RwSignal::new(None),
+            new_entry_name: RwSignal::new(String::new()),
+            creating_entry: RwSignal::new(false),
         }
     }
 
@@ -340,10 +343,9 @@ impl AppStore {
                 }
                 self.alternate_screen.set(false);
                 self.terminal_maximized.set(false);
-                self.composer_history_open.set(false);
-                self.composer_input.set(String::new());
-                self.history
-                    .update(|history| *history = CommandHistory::default());
+                self.new_entry_kind.set(None);
+                self.new_entry_name.set(String::new());
+                self.creating_entry.set(false);
                 self.editor.reset();
                 self.shell_name.set(folder.shell.clone());
                 self.last_folder.set(Some(folder.root.clone()));
@@ -401,7 +403,6 @@ impl AppStore {
     pub fn on_alternate_screen(self, alternate: bool) {
         self.alternate_screen.set(alternate);
         if alternate {
-            self.composer_history_open.set(false);
             bridge::focus_terminal();
         }
     }
@@ -495,51 +496,53 @@ impl AppStore {
         });
     }
 
-    pub fn submit_command(self) {
-        let input = self.composer_input.get_untracked();
-        if input.trim().is_empty() {
+    pub fn start_new_entry(self, kind: NewEntryKind) {
+        self.new_entry_name.set(String::new());
+        self.new_entry_kind.set(Some(kind));
+    }
+
+    pub fn cancel_new_entry(self) {
+        if self.creating_entry.get_untracked() {
             return;
         }
-        if !self.shell_status.get_untracked().is_running() {
-            self.show_toast(ToastKind::Warning, "terminal is not running");
+        self.new_entry_kind.set(None);
+        self.new_entry_name.set(String::new());
+    }
+
+    pub fn submit_new_entry(self) {
+        if self.creating_entry.get_untracked() {
             return;
         }
-        let mut full = input.clone();
-        full.push('\r');
-        self.composer_input.set(String::new());
-        self.composer_history_open.set(false);
-        self.history.update(|history| history.push(&input));
-        self.send_raw_input(tauri_api::encode_pty_text(&full));
-        bridge::focus_terminal();
-    }
-
-    pub fn history_previous(self) {
-        let current = self.composer_input.get_untracked();
-        let mut history = self.history.get_untracked();
-        if let Some(command) = history.previous(&current) {
-            self.composer_input.set(command);
+        let Some(kind) = self.new_entry_kind.get_untracked() else {
+            return;
+        };
+        let name = self.new_entry_name.get_untracked().trim().to_owned();
+        if name.is_empty() {
+            self.show_toast(ToastKind::Warning, "enter a name");
+            return;
         }
-        self.history.set(history);
-    }
-
-    pub fn history_next(self) {
-        let mut history = self.history.get_untracked();
-        if let Some(command) = history.forward() {
-            self.composer_input.set(command);
-        }
-        self.history.set(history);
-    }
-
-    pub fn use_history_entry(self, command: String) {
-        self.composer_input.set(command);
-        self.composer_history_open.set(false);
-        self.focus_composer
-            .update(|value| *value = value.wrapping_add(1));
-    }
-
-    pub fn toggle_history_menu(self) {
-        let open = self.composer_history_open.get_untracked();
-        self.composer_history_open.set(!open);
+        let Some(folder) = self.folder.get_untracked() else {
+            return;
+        };
+        self.creating_entry.set(true);
+        spawn_local(async move {
+            let is_dir = matches!(kind, NewEntryKind::Folder);
+            match tauri_api::create_entry(&folder.root, &name, is_dir).await {
+                Ok(entry) => {
+                    self.creating_entry.set(false);
+                    self.new_entry_kind.set(None);
+                    self.new_entry_name.set(String::new());
+                    self.tree.spawn_load_root();
+                    if !entry.is_dir {
+                        self.open_file(entry.path);
+                    }
+                }
+                Err(error) => {
+                    self.creating_entry.set(false);
+                    self.show_toast(ToastKind::Error, error.message);
+                }
+            }
+        });
     }
 
     pub fn open_file(self, path: String) {
@@ -730,31 +733,11 @@ impl AppStore {
         }
     }
 
-    pub fn focus_composer_shortcut(self) {
-        if self.alternate_screen.get_untracked() || self.folder.get_untracked().is_none() {
-            return;
-        }
-        if !self.shell_status.get_untracked().is_running() {
-            return;
-        }
-        self.focus_composer
-            .update(|value| *value = value.wrapping_add(1));
-    }
-
     pub fn clear_terminal_shortcut(self) {
         if self.alternate_screen.get_untracked() {
             return;
         }
         bridge::clear_terminal();
-    }
-
-    pub fn is_composer_visible(self) -> bool {
-        !self.alternate_screen.get()
-            && matches!(
-                self.shell_status.get(),
-                ShellStatus::Starting | ShellStatus::Running
-            )
-            && self.folder.with(|folder| folder.is_some())
     }
 }
 

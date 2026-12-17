@@ -8,7 +8,10 @@ use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::error::AppError;
-use crate::files::{read_file_in_root, write_file_in_root, FilePayload, SavedFile};
+use crate::files::{
+    create_entry_in_root, read_file_in_root, write_file_in_root, CreatedEntry, FilePayload,
+    SavedFile,
+};
 use crate::git::{git_info, GitInfo};
 use crate::paths::{path_to_string, resolve_existing_in_root};
 use crate::pty::{shell_name, ExitCallback, OutputCallback, PtySession, SessionId};
@@ -179,6 +182,17 @@ pub async fn write_file(
 ) -> Result<SavedFile, AppError> {
     let root = state.root()?;
     run_blocking(move || write_file_in_root(&root, Path::new(&path), &content)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn create_entry(
+    state: State<'_, AppState>,
+    parent_path: String,
+    name: String,
+    is_dir: bool,
+) -> Result<CreatedEntry, AppError> {
+    let root = state.root()?;
+    run_blocking(move || create_entry_in_root(&root, Path::new(&parent_path), &name, is_dir)).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

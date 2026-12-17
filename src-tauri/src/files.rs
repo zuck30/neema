@@ -22,6 +22,13 @@ pub struct SavedFile {
     pub size: u64,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CreatedEntry {
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+}
+
 /// Read a UTF-8 text file from inside the opened root.
 pub fn read_file_in_root(root: &Path, target: &Path) -> Result<FilePayload, AppError> {
     let path = resolve_existing_in_root(root, target)?;
@@ -66,6 +73,57 @@ pub fn write_file_in_root(
     })
 }
 
+/// Create an empty file or folder inside the opened root.
+pub fn create_entry_in_root(
+    root: &Path,
+    parent: &Path,
+    name: &str,
+    is_dir: bool,
+) -> Result<CreatedEntry, AppError> {
+    let name = name.trim();
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains('\0')
+    {
+        return Err(AppError::InvalidName);
+    }
+    let parent = if parent.as_os_str().is_empty() {
+        root.to_path_buf()
+    } else {
+        resolve_existing_in_root(root, parent)?
+    };
+    if !parent.is_dir() {
+        return Err(AppError::NotAFolder);
+    }
+    let target = parent.join(name);
+    if target.exists() {
+        return Err(AppError::AlreadyExists);
+    }
+    if is_dir {
+        fs::create_dir(&target).map_err(|error| match error.kind() {
+            std::io::ErrorKind::AlreadyExists => AppError::AlreadyExists,
+            _ => AppError::from_io(error, "create folder"),
+        })?;
+    } else {
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)
+            .map_err(|error| match error.kind() {
+                std::io::ErrorKind::AlreadyExists => AppError::AlreadyExists,
+                _ => AppError::from_io(error, "create file"),
+            })?;
+    }
+    Ok(CreatedEntry {
+        path: path_to_string(&target)?,
+        name: name.to_owned(),
+        is_dir,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,6 +150,39 @@ mod tests {
         assert_eq!(saved.size, 11);
         let payload = read_file_in_root(&root, &file).expect("read");
         assert_eq!(payload.content, "hello\nworld");
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn creates_files_and_folders_with_validation() {
+        let root = temp_dir("create");
+        let file = create_entry_in_root(&root, &root, "notes.txt", false).expect("create file");
+        assert_eq!(file.name, "notes.txt");
+        assert!(root.join("notes.txt").is_file());
+        assert_eq!(
+            create_entry_in_root(&root, &root, "notes.txt", false)
+                .expect_err("duplicate rejected")
+                .code(),
+            "already_exists"
+        );
+        let folder = create_entry_in_root(&root, &root, "src", true).expect("create folder");
+        assert!(root.join("src").is_dir());
+        assert_eq!(
+            create_entry_in_root(&root, &root, "../escape", false)
+                .expect_err("bad name rejected")
+                .code(),
+            "invalid_name"
+        );
+        assert_eq!(
+            create_entry_in_root(&root, &root, "  ", false)
+                .expect_err("empty name rejected")
+                .code(),
+            "invalid_name"
+        );
+        let nested = create_entry_in_root(&root, Path::new(&folder.path), "main.rs", false)
+            .expect("nested file");
+        assert!(root.join("src/main.rs").is_file());
+        assert_eq!(nested.name, "main.rs");
         fs::remove_dir_all(root).ok();
     }
 
