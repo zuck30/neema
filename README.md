@@ -1,20 +1,20 @@
 # neema
 
-neema is a small, fast desktop workbench written in rust. it gives you a black, visual studio code-style workspace with a file explorer, a multi-tab text editor, and a real integrated terminal. open any folder, edit text and code, and run shell commands or cli coding agents without extra chrome.
+neema is a desktop workbench written in rust with a black, visual studio code-style interface: a file explorer, a multi-tab text editor, and a real integrated terminal. open any folder, edit text and code, and run shell commands or cli coding agents.
 
-the frontend is compiled from rust to webassembly with leptos. the backend, terminal session, filesystem access, and directory watcher are all rust. the only javascript is a small bridge that mounts xterm.js and forwards terminal bytes and backend calls.
+the frontend is compiled from rust to webassembly with leptos. the backend, terminal session, filesystem access, and directory watcher are all rust. the only javascript is a bridge that mounts xterm.js and forwards terminal bytes and backend calls.
 
 ## features
 
-- **black vs code-style workbench** — native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel, and status bar.
-- **multi-tab text editor** — editable tabs with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col`, and lightweight syntax coloring for common languages.
-- **real integrated terminal** — starts your login shell on a real pty with `TERM=xterm-256color`; supports resize, colors, mouse, bracketed paste, and full-screen programs such as `vim`, `htop`, or any cli agent.
-- **warp-style command composer** — type a command at the bottom of the terminal panel, submit with enter, browse history with up and down arrows, and see the current folder and shell.
-- **full-screen handoff** — when a terminal app switches to the alternate screen buffer, the editor and composer hide automatically and all keys go straight to the pty until the app exits.
-- **lazy file explorer** — loads directories only when expanded, sorts folders before files, hides dotfiles by default, skips noisy folders, caps pages at 500 entries, and shows a load-more row.
-- **live workspace updates** — one recursive watcher watches the opened folder and refreshes only affected directories after a 160 ms debounce.
-- **folder workflows** — native folder picker, drag and drop, recent folders menu, and automatic reopening of the last folder.
-- **keyboard first** — shortcuts for opening folders, saving, focusing terminal and composer, toggling explorer, and resizing the terminal panel.
+- black vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel, and status bar.
+- multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col`, and syntax coloring for common languages.
+- real integrated terminal that starts your login shell on a pty with `TERM=xterm-256color`, with resize, colors, mouse, bracketed paste, and full-screen programs such as `vim`, `htop`, or any cli agent.
+- warp-style command composer for typing a command at the bottom of the terminal panel, submitting with enter, browsing history with up and down arrows, and seeing the current folder and shell.
+- full-screen handoff: when a terminal app switches to the alternate screen buffer, the editor and composer hide and all keys go straight to the pty until the app exits.
+- lazy file explorer that loads directories only when expanded, sorts folders before files, hides dotfiles by default, skips noisy folders, caps pages at 500 entries, and shows a load-more row.
+- live workspace updates from one recursive watcher that refreshes only affected directories after a 160 ms debounce.
+- folder workflows with a native folder picker, drag and drop, a recent folders menu, and automatic reopening of the last folder.
+- shortcuts for opening folders, saving, focusing terminal and composer, toggling explorer, and resizing the terminal panel.
 
 ## stack
 
@@ -110,7 +110,7 @@ neema/
 
 ### backend commands
 
-the frontend calls only these small typed commands:
+the frontend calls only these typed commands:
 
 | command | purpose |
 | --- | --- |
