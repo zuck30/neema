@@ -1,25 +1,16 @@
-Other ongoing projects: [Toppai](https://toppai.co.tz), [Mjumbe](https://mjumbe.vercel.app) and [PapoApp](https://papoapp.netlify.app).
-
-## <img src="assets/icons/emoji/planet.webp" alt="" width="30" height="30" align="absmiddle"> neema, a black vs code-style workbench written in rust.
+## <img src="assets/icons/emoji/planet.webp" alt="" width="30" height="30" align="absmiddle"> neema, a small desktop workbench written in rust.
 
 <p align="center">
     <img src="assets/neema.webp" alt="neema workbench" width="800">
 </p>
-
-<div align="center">
-
-## <img src="assets/icons/emoji/peace.webp" alt="" width="30" height="30" align="absmiddle"> this is neema, built by shadrackovsky timothy john mwalyanga (sheldon).
-</div>
 
 [![](https://img.shields.io/badge/github-zuck30%2Fneema-58a6ff?style=flat-square&labelColor=0d1117&logo=github&logoColor=58a6ff)](https://github.com/zuck30/neema)
 [![](https://img.shields.io/badge/rust-frontend%20%2B%20backend-58a6ff?style=flat-square&labelColor=0d1117&logo=rust&logoColor=58a6ff)](https://www.rust-lang.org)
 [![](https://img.shields.io/badge/tauri-2-58a6ff?style=flat-square&labelColor=0d1117&logo=tauri&logoColor=58a6ff)](https://tauri.app)
 [![](https://img.shields.io/badge/leptos-0.8-58a6ff?style=flat-square&labelColor=0d1117)](https://leptos.dev)
 [![](https://img.shields.io/badge/platform-macos%20apple%20silicon-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema)
-[![](https://img.shields.io/badge/blog-antera.co.tz%2Fblog-58a6ff?style=flat-square&labelColor=0d1117)](https://antera.co.tz/blog)
-[![](https://img.shields.io/badge/instagram-sheddysilicon-58a6ff?style=flat-square&labelColor=0d1117&logo=instagram&logoColor=58a6ff)](https://instagram.com/sheddysilicon)
 
-## **hello** <img src="assets/icons/emoji/wave.webp" alt="" width="30" height="30" align="absmiddle"> **neema** is a small desktop workbench written in rust. it gives you a black, visual studio code-style workspace with a file explorer, a multi-tab text editor and a real integrated terminal. open any folder, edit text and code, and run shell commands or cli coding agents.
+## <img src="assets/icons/emoji/wave.webp" alt="" width="30" height="30" align="absmiddle"> **neema** is a small desktop workbench written in rust. it gives you a clean workspace with a file explorer, a multi-tab text editor and a real integrated terminal. open any folder, edit text and code, and run shell commands or cli coding agents.
 
 the frontend is compiled from rust to webassembly with leptos. the backend, terminal session, filesystem access and directory watcher are all rust. the only javascript is a tiny bridge that mounts xterm.js and forwards terminal bytes and backend calls. i built it because i spend all day in a terminal and an editor, and i wanted both to feel instant, quiet and mine.
 
@@ -215,5 +206,3 @@ measured with the release build on apple silicon and trunk 0.22.2:
 - backend unit tests cover error mapping, path canonicalization, tree sorting and filtering, ignored folders, pagination, utf-8 and size guards, symlink escape rejection, file and folder creation, recent folder persistence and watcher path reduction.
 - backend integration test spawns a real pty, runs a command, checks output, resizes, exits and verifies cleanup.
 - frontend unit tests cover tree row flattening and placeholders, cursor positions with utf-16 offsets, syntax tokenizers including source preservation and file icon selection.
-
-## <img src="assets/icons/emoji/mail.webp" alt="" width="30" height="30" align="absmiddle"> built by [shadrackovsky](https://github.com/zuck30). mwalyangashadrack@gmail.com or sheldoncodesdaily@gmail.com.
