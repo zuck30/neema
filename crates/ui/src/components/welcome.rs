@@ -2,7 +2,7 @@ use leptos::prelude::*;
 
 use crate::store::AppStore;
 
-use super::icons::{FolderIcon, OpenFolderIcon};
+use super::icons::FolderIcon;
 
 #[component]
 pub fn WelcomeScreen() -> impl IntoView {
@@ -25,13 +25,21 @@ pub fn WelcomeScreen() -> impl IntoView {
                     let recents = store.recent_folders.get();
                     view! {
                         <div class="welcome-start">
-                            <button
-                                class="btn primary"
+                            <img
+                                class="welcome-folder"
+                                src="/folder_dark.png"
+                                alt="Open Folder"
+                                title="Open Folder (⌘O)"
+                                role="button"
+                                tabindex="0"
                                 on:click=move |_| store.pick_folder_flow()
-                            >
-                                <OpenFolderIcon />
-                                <span>"Open Folder"</span>
-                            </button>
+                                on:keydown=move |event: web_sys::KeyboardEvent| {
+                                    if event.key() == "Enter" || event.key() == " " {
+                                        event.prevent_default();
+                                        store.pick_folder_flow();
+                                    }
+                                }
+                            />
                             <span class="welcome-hint">"or drop a folder into the window · ⌘O"</span>
                         </div>
                         {(!recents.is_empty()).then(|| {

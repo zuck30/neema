@@ -1,7 +1,7 @@
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
-import { invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 const NEEMA_THEME = {
@@ -177,6 +177,10 @@ function pasteText(text) {
   if (term && typeof text === 'string') term.paste(text);
 }
 
+function assetUrl(path) {
+  return convertFileSrc(path, 'neemaasset');
+}
+
 function terminalSize() {
   return term ? [term.cols, term.rows] : [80, 24];
 }
@@ -195,6 +199,7 @@ window.__neema = {
   resetTerminal,
   focusTerminal,
   pasteText,
+  assetUrl,
   terminalSize,
   isAlternate,
 };

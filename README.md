@@ -2,7 +2,7 @@
     <img src="icons/app-icon.png" alt="neema app icon" width="120">
 </p>
 
-## neema, a small desktop workbench written in rust.
+## neema is a minimal rust workbench for files, code and cli agents.
 
 <p align="center">
     <img src="assets/neema.webp" alt="neema workbench" width="800">
@@ -14,18 +14,21 @@
 [![](https://img.shields.io/badge/leptos-0.8-58a6ff?style=flat-square&labelColor=0d1117)](https://leptos.dev)
 [![](https://img.shields.io/badge/platform-macos%20apple%20silicon-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema)
 
-## the goal was simple: see my file trees, edit code and run my cli agents in one huge space. minimal: files, editor, terminal.
+## the goal was simple: a minimal workspace to see my file trees, edit code and run my cli agents, with files, editor and terminal as the whole interface.
 
 ## what neema does.
 
-- black vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel and status bar.
-- multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col` and syntax coloring for common languages.
-- real integrated terminal that starts your login shell on a pty with `TERM=xterm-256color`, with resize, colors, mouse, bracketed paste and full-screen programs such as `vim`, `htop` or any cli agent.
-- full-screen handoff: when a terminal app switches to the alternate screen buffer, the editor hides and all keys go straight to the pty until the app exits.
-- lazy file explorer with macOS-style folder icons, vscode-icons language icons, new file and new folder actions, hidden files toggle and a refresh action.
-- live workspace updates from one recursive watcher that refreshes only affected directories after a 160 ms debounce.
-- folder workflows with a native folder picker, drag and drop, a recent folders menu and automatic reopening of the last folder.
-- oxanium interface font, flat icon buttons and a pure black workbench palette.
+<table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
+  <tr><th style="border: 1px solid #8b949e; padding: 8px;">what neema does</th></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">black vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel and status bar.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col` and syntax coloring for common languages.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">real integrated terminal that starts your login shell on a pty with `TERM=xterm-256color`, with resize, colors, mouse, bracketed paste and full-screen programs such as `vim`, `htop` or any cli agent.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">full-screen handoff: when a terminal app switches to the alternate screen buffer, the editor hides and all keys go straight to the pty until the app exits.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">lazy file explorer with macOS-style folder icons, vscode-icons language icons, new file and new folder actions, hidden files toggle and a refresh action.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">live workspace updates from one recursive watcher that refreshes only affected directories after a 160 ms debounce.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">folder workflows with a native folder picker, drag and drop, a recent folders menu and automatic reopening of the last folder.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a pure black workbench palette.</td></tr>
+</table>
 
 ## technologies i built neema with.
 
@@ -79,6 +82,7 @@ neema/
       main.rs                    binary entry
       lib.rs                     tauri setup, cleanup, command registration
       commands.rs                typed commands and event payloads
+      assets.rs                  scoped asset preview protocol for images, video and audio
       state.rs                   root, shell session, watcher, recent folders
       pty.rs                     login shell pty, reader, writer, batching, shutdown
       tree.rs                    directory listing, filtering, sorting, paging
@@ -87,7 +91,7 @@ neema/
       watch.rs                   debounced filesystem watcher
       git.rs                     optional branch and dirty marker
       error.rs                   domain errors mapped to serializable payloads
-  icons/                         source app icon and logo
+  icons/                         source app icon and folder drop icon
 ```
 
 ### backend commands
@@ -123,7 +127,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>editor</strong></td>
-    <td style="border: 1px solid #8b949e; padding: 8px;">keeps multiple tabs with their own unsaved contents, highlights rust, typescript, javascript, json, css, html, markdown, python, shell and go, confirms before closing dirty tabs, and saves with `⌘S`</td>
+    <td style="border: 1px solid #8b949e; padding: 8px;">keeps multiple tabs with their own unsaved contents, highlights rust, typescript, javascript, json, css, html, markdown, python, shell and go, previews images, videos and audio in tabs, confirms before closing dirty tabs, and saves with `⌘S`</td>
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>terminal</strong></td>

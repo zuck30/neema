@@ -57,6 +57,36 @@ impl ShellStatus {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AssetKind {
+    Image,
+    Video,
+    Audio,
+}
+
+impl AssetKind {
+    pub fn from_path(path: &str) -> Option<Self> {
+        let name = path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase();
+        let extension = name.rsplit_once('.').map(|(_, ext)| ext)?;
+        match extension {
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "ico" | "bmp" | "avif" => {
+                Some(Self::Image)
+            }
+            "mp4" | "m4v" | "webm" | "mov" | "ogv" | "mkv" => Some(Self::Video),
+            "mp3" | "wav" | "ogg" | "oga" | "m4a" | "aac" | "flac" => Some(Self::Audio),
+            _ => None,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Image => "Image",
+            Self::Video => "Video",
+            Self::Audio => "Audio",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditorTab {
     pub path: String,
@@ -68,6 +98,7 @@ pub struct EditorTab {
     pub saving: bool,
     pub error: Option<String>,
     pub size: u64,
+    pub asset_kind: Option<AssetKind>,
 }
 
 impl EditorTab {
@@ -83,6 +114,23 @@ impl EditorTab {
             saving: false,
             error: None,
             size: 0,
+            asset_kind: None,
+        }
+    }
+
+    fn asset(path: String, kind: AssetKind) -> Self {
+        let name = path.rsplit('/').next().unwrap_or(path.as_str()).to_owned();
+        Self {
+            path,
+            name,
+            content: String::new(),
+            original: String::new(),
+            dirty: false,
+            loading: false,
+            saving: false,
+            error: None,
+            size: 0,
+            asset_kind: Some(kind),
         }
     }
 }
@@ -546,6 +594,26 @@ impl AppStore {
     }
 
     pub fn open_file(self, path: String) {
+        let exists = self
+            .editor
+            .tabs
+            .with_untracked(|tabs| tabs.iter().any(|tab| tab.path == path));
+        if exists {
+            self.editor.active_path.set(Some(path));
+            self.terminal_maximized.set(false);
+            self.editor.cursor_line.set(1);
+            self.editor.cursor_col.set(1);
+            return;
+        }
+        if let Some(kind) = AssetKind::from_path(&path) {
+            let tab = EditorTab::asset(path.clone(), kind);
+            self.editor.tabs.update(|tabs| tabs.push(tab));
+            self.editor.active_path.set(Some(path));
+            self.terminal_maximized.set(false);
+            self.editor.cursor_line.set(1);
+            self.editor.cursor_col.set(1);
+            return;
+        }
         spawn_local(async move {
             let exists = self
                 .editor

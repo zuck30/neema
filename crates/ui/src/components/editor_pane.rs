@@ -1,7 +1,8 @@
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
-use crate::store::{AppStore, EditorTab};
+use crate::bridge;
+use crate::store::{AppStore, AssetKind, EditorTab};
 use crate::syntax::Language;
 
 use super::icons::{ChevronRight, CloseIcon, ErrorIcon, FileIcon, SaveIcon};
@@ -20,7 +21,7 @@ pub fn EditorPane() -> impl IntoView {
     let show_editor = Memo::new(move |_| {
         editor.active_tab.with(|tab| {
             tab.as_ref()
-                .is_some_and(|tab| !tab.loading && tab.error.is_none())
+                .is_some_and(|tab| tab.asset_kind.is_none() && !tab.loading && tab.error.is_none())
         })
     });
 
@@ -87,6 +88,17 @@ pub fn EditorPane() -> impl IntoView {
                                 </div>
                             }
                             .into_any(),
+                        )
+                    })
+                }}
+
+                {move || {
+                    editor.active_tab.with(|tab| {
+                        let tab = tab.as_ref()?;
+                        let kind = tab.asset_kind?;
+                        Some(
+                            view! { <AssetPreview kind=kind path=tab.path.clone() /> }
+                                .into_any(),
                         )
                     })
                 }}
@@ -187,6 +199,35 @@ fn render_breadcrumbs(store: AppStore) -> Option<AnyView> {
         }
         .into_any(),
     )
+}
+
+#[component]
+fn AssetPreview(kind: AssetKind, path: String) -> impl IntoView {
+    let url = bridge::asset_url(&path);
+    let name = path.rsplit('/').next().unwrap_or(path.as_str()).to_owned();
+    match kind {
+        AssetKind::Image => view! {
+            <div class="asset-preview image">
+                <img class="asset-media" src=url alt=name />
+            </div>
+        }
+        .into_any(),
+        AssetKind::Video => view! {
+            <div class="asset-preview video">
+                <video class="asset-media" src=url controls=true preload="metadata"></video>
+            </div>
+        }
+        .into_any(),
+        AssetKind::Audio => view! {
+            <div class="asset-preview audio">
+                <div class="audio-card">
+                    <div class="audio-name">{name}</div>
+                    <audio class="asset-media" src=url controls=true preload="metadata"></audio>
+                </div>
+            </div>
+        }
+        .into_any(),
+    }
 }
 
 #[component]

@@ -24,6 +24,7 @@ await copyFile(
   resolve(outDir, 'xterm.css'),
 );
 await copyFile(resolve(root, 'icons/app-icon.png'), resolve(outDir, 'app-icon.png'));
+await copyFile(resolve(root, 'icons/folder_dark.png'), resolve(outDir, 'folder_dark.png'));
 
 const flaticons = [
   'delete',

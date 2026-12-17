@@ -47,6 +47,16 @@ pub fn StatusBar() -> impl IntoView {
                     if tab.loading || tab.error.is_some() {
                         return None;
                     }
+                    if let Some(kind) = tab.asset_kind {
+                        return Some(
+                            view! {
+                                <span class="status-group">
+                                    <span class="status-item">{kind.label()}</span>
+                                </span>
+                            }
+                            .into_any(),
+                        );
+                    }
                     let language = Language::from_path(&tab.path);
                     let dirty = tab.dirty;
                     Some(
