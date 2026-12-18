@@ -24,9 +24,6 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .register_uri_scheme_protocol(assets::SCHEME, |context, request| {
-            assets::serve(context.app_handle(), &request)
-        })
         .setup(|app| {
             let config_path = app
                 .path()
@@ -40,7 +37,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 if let Some(w) = h.get_webview_window("main") {
                     let _ = w.eval("document.title = JSON.stringify({href: location.href, ready: document.readyState, body: (document.body&&document.body.innerHTML||'').slice(0,100), neema: !!window.__neema});");
                     std::thread::sleep(std::time::Duration::from_millis(300));
-                    tracing::info!(title=?w.title(), "eval title");
+                    let t = w.title(); let _ = std::fs::write("/tmp/neema-title.txt", format!("{:?}", t));
                 }
             });
             Ok(())

@@ -25,9 +25,7 @@
         "hiddenTitle": true
       }
     ],
-    "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost neemaasset: http://neemaasset.localhost data:; media-src 'self' neemaasset: http://neemaasset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'"
-    }
+    "security": {}
   },
   "bundle": {
     "active": true,
