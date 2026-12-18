@@ -1879,17 +1879,6 @@ body.resizing-h {
   background: #ffffff0d;
 }
 
-.activity-btn.active::before {
-  content: "";
-  position: absolute;
-  left: -2px;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  border-radius: 2px;
-  background: #facc15;
-}
-
 .tree-row {
   height: 24px;
   line-height: 24px;
