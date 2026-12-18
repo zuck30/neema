@@ -36,8 +36,8 @@
   --accent-dim: rgba(181, 166, 66, 0.14);
   --accent-ink: #0b0b0c;
 
-  --font-mono: "SFMono-Regular", "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Oxanium", monospace;
+  --font-sans: "Oxanium", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Oxanium", var(--font-sans);
 
   --spacing-xs: 0.25rem;
