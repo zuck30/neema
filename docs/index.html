@@ -83,39 +83,49 @@
             <h2 id="features-title" class="section-title">What neema does</h2>
             <p class="section-subtitle">Open a folder, edit a file and run your cli agent. Nothing else is in the way.</p>
           </header>
-          <div class="cards-grid">
-            <article class="card">
-              <h3 class="card-title">Pure black rust workbench</h3>
-              <p class="card-desc">A native desktop shell built with rust, tauri and leptos. Oxanium interface font, flat icon buttons and a black palette that keeps the focus on your work.</p>
-            </article>
-            <article class="card">
-              <h3 class="card-title">Lazy file explorer</h3>
-              <p class="card-desc">Opens folders lazily, sorts folders first, hides dotfiles by default, skips noisy folders such as node_modules, dist and .git, and lets you create new files and folders in place.</p>
-            </article>
-            <article class="card">
-              <h3 class="card-title">Multi-tab editor</h3>
-              <p class="card-desc">Edit multiple tabs with dirty state, save with ⌘S, read line and column numbers and syntax colouring for rust, typescript, javascript, json, css, html, markdown, python, shell and go.</p>
-            </article>
-            <article class="card">
-              <h3 class="card-title">Image, video and audio previews</h3>
-              <p class="card-desc">Click an asset in the tree and preview it in a tab. Images, video and audio stay in the same workspace as your code and terminal.</p>
-            </article>
-            <article class="card">
-              <h3 class="card-title">Real pty terminal</h3>
-              <p class="card-desc">Starts your login shell on a real pty with TERM=xterm-256color, colours, mouse support, bracketed paste and full-screen programs such as vim, htop or any cli agent.</p>
-            </article>
-            <article class="card">
-              <h3 class="card-title">Built for agents</h3>
-              <p class="card-desc">Run your agent in the terminal and jump to any file in the explorer whenever you want. The editor opens above the agent session and the pty resizes with the panel.</p>
-            </article>
-            <article class="card">
-              <h3 class="card-title">Full-screen handoff</h3>
-              <p class="card-desc">When a terminal app switches to the alternate screen buffer, the editor steps aside and keys go straight to the pty until you need your files again.</p>
-            </article>
-            <article class="card">
-              <h3 class="card-title">Local and private</h3>
-              <p class="card-desc">No analytics, telemetry, accounts or network calls. Filesystem commands are limited to the canonicalized folder you opened, with symlink escape checks.</p>
-            </article>
+          <div class="info-table-wrapper">
+            <table class="info-table">
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>What it does</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Pure black rust workbench</td>
+                  <td>A native desktop shell built with rust, tauri and leptos. Oxanium interface font, flat icon buttons and a black palette that keeps the focus on your work.</td>
+                </tr>
+                <tr>
+                  <td>Lazy file explorer</td>
+                  <td>Opens folders lazily, sorts folders first, hides dotfiles by default, skips noisy folders such as node_modules, dist and .git, and lets you create new files and folders in place.</td>
+                </tr>
+                <tr>
+                  <td>Multi-tab editor</td>
+                  <td>Edit multiple tabs with dirty state, save with ⌘S, read line and column numbers and syntax colouring for rust, typescript, javascript, json, css, html, markdown, python, shell and go.</td>
+                </tr>
+                <tr>
+                  <td>Image, video and audio previews</td>
+                  <td>Click an asset in the tree and preview it in a tab. Images, video and audio stay in the same workspace as your code and terminal.</td>
+                </tr>
+                <tr>
+                  <td>Real pty terminal</td>
+                  <td>Starts your login shell on a real pty with TERM=xterm-256color, colours, mouse support, bracketed paste and full-screen programs such as vim, htop or any cli agent.</td>
+                </tr>
+                <tr>
+                  <td>Built for agents</td>
+                  <td>Run your agent in the terminal and jump to any file in the explorer whenever you want. The editor opens above the agent session and the pty resizes with the panel.</td>
+                </tr>
+                <tr>
+                  <td>Full-screen handoff</td>
+                  <td>When a terminal app switches to the alternate screen buffer, the editor steps aside and keys go straight to the pty until you need your files again.</td>
+                </tr>
+                <tr>
+                  <td>Local and private</td>
+                  <td>No analytics, telemetry, accounts or network calls. Filesystem commands are limited to the canonicalized folder you opened, with symlink escape checks.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -126,23 +136,33 @@
             <h2 id="workflow-title" class="section-title">My workflow inside neema</h2>
             <p class="section-subtitle">Open a folder, keep the tree on the left, run your agent below, and move between files without leaving the keyboard.</p>
           </header>
-          <div class="workflow-grid">
-            <article class="workflow-step">
-              <h3>Open a folder</h3>
-              <p>Pick a folder with ⌘O or drop it into the window. neema remembers your recent folders and reopens the last one on launch.</p>
-            </article>
-            <article class="workflow-step">
-              <h3>Edit files</h3>
-              <p>Click a file to open it in a tab. Keep several tabs open, preview assets, and save dirty files with ⌘S.</p>
-            </article>
-            <article class="workflow-step">
-              <h3>Run an agent</h3>
-              <p>Use the integrated terminal to start your cli agent. The full-screen tui takes the workspace when it needs it.</p>
-            </article>
-            <article class="workflow-step">
-              <h3>Jump back to code</h3>
-              <p>Click any file in the explorer while the agent is running and the editor reappears above the terminal, ready to read and edit.</p>
-            </article>
+          <div class="info-table-wrapper">
+            <table class="info-table">
+              <thead>
+                <tr>
+                  <th>Stage</th>
+                  <th>What I do</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Open a folder</td>
+                  <td>Pick a folder with ⌘O or drop it into the window. neema remembers your recent folders and reopens the last one on launch.</td>
+                </tr>
+                <tr>
+                  <td>Edit files</td>
+                  <td>Click a file to open it in a tab. Keep several tabs open, preview assets, and save dirty files with ⌘S.</td>
+                </tr>
+                <tr>
+                  <td>Run an agent</td>
+                  <td>Use the integrated terminal to start your cli agent. The full-screen tui takes the workspace when it needs it.</td>
+                </tr>
+                <tr>
+                  <td>Jump back to code</td>
+                  <td>Click any file in the explorer while the agent is running and the editor reappears above the terminal, ready to read and edit.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
