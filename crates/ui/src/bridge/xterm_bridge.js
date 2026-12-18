@@ -3,6 +3,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 const NEEMA_THEME = {
@@ -43,6 +44,58 @@ let lastRows = 0;
 let lastAlternate = null;
 let handlers = null;
 let pendingAppearance = null;
+
+const ZOOM_STORAGE_KEY = 'neema.zoom.v1';
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2.0;
+const ZOOM_STEP = 0.1;
+let zoomLevel = loadStoredZoom();
+let zoomQueue = Promise.resolve();
+
+function clampZoom(value) {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100));
+}
+
+function loadStoredZoom() {
+  try {
+    const stored = Number(localStorage.getItem(ZOOM_STORAGE_KEY));
+    if (Number.isFinite(stored) && stored > 0) return clampZoom(stored);
+  } catch {
+    // Storage can be unavailable in restricted contexts.
+  }
+  return 1;
+}
+
+function applyZoom(scale) {
+  zoomLevel = clampZoom(scale);
+  try {
+    localStorage.setItem(ZOOM_STORAGE_KEY, String(zoomLevel));
+  } catch {
+    // Zoom still applies for this session.
+  }
+  const target = zoomLevel;
+  zoomQueue = zoomQueue
+    .then(() => getCurrentWebview().setZoom(target))
+    .catch(() => {});
+  return zoomLevel;
+}
+
+function zoomIn() {
+  return applyZoom(zoomLevel + ZOOM_STEP);
+}
+
+function zoomOut() {
+  return applyZoom(zoomLevel - ZOOM_STEP);
+}
+
+function zoomReset() {
+  return applyZoom(1);
+}
+
+if (zoomLevel !== 1) {
+  applyZoom(zoomLevel);
+}
 
 function bytesToBase64(bytes) {
   let binary = '';
@@ -144,6 +197,17 @@ function mountTerminal(container, onData, onResize, onAlternate) {
     const isDelete = key === 'Delete';
     const isLeft = key === 'ArrowLeft';
     const isRight = key === 'ArrowRight';
+
+    // Let app-level workbench zoom shortcuts bubble instead of sending them
+    // to the shell.
+    if (
+      event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      (key === '=' || key === '+' || key === '-' || key === '_' || key === '0')
+    ) {
+      return false;
+    }
 
     if (event.metaKey && !event.ctrlKey) {
       if (lower === 'c' && !event.altKey && term.hasSelection()) {
@@ -301,4 +365,7 @@ window.__neema = {
   scheduleTerminalFit,
   blurTerminal,
   setTerminalInputEnabled,
+  zoomIn,
+  zoomOut,
+  zoomReset,
 };

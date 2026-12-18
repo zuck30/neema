@@ -62,6 +62,7 @@ API on `LayoutState`: `list_profiles()`, `save_profile(name)`, `load_profile(nam
 | `⌘⇧B` | toggle activity bar |
 | `⌘⇧S` | toggle status bar |
 | `⌘⇧T` | toggle title bar |
+| `⌘=` / `⌘+` / `⌘-` / `⌘0` | zoom in / zoom out / reset zoom |
 | `⌘,` | open settings |
 | `⌘⇧P` | command palette |
 | `⌘⇧D` | dock active floating region back |

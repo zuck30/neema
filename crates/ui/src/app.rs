@@ -15,7 +15,7 @@ use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
 use crate::components::welcome::WelcomeScreen;
 use crate::layout::{DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP};
-use crate::store::AppStore;
+use crate::store::{AppStore, ToastKind};
 
 fn maximized_class(region: RegionId) -> &'static str {
     match region {
@@ -306,6 +306,25 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
     }
     let shift = event.shift_key();
     let code = event.code();
+
+    let zoom_in = code == "Equal" || code == "NumpadAdd" || key == "=" || key == "+";
+    let zoom_out = code == "Minus" || code == "NumpadSubtract" || key == "-" || key == "_";
+    let zoom_reset = code == "Digit0" || code == "Numpad0" || key == "0";
+    if zoom_in || zoom_out || zoom_reset {
+        event.prevent_default();
+        let level = if zoom_in {
+            crate::bridge::zoom_in()
+        } else if zoom_out {
+            crate::bridge::zoom_out()
+        } else {
+            crate::bridge::zoom_reset()
+        };
+        store.show_toast(
+            ToastKind::Info,
+            format!("Zoom {}%", (level * 100.0).round()),
+        );
+        return;
+    }
 
     if key == "," {
         event.prevent_default();

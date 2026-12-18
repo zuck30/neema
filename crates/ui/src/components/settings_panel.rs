@@ -80,6 +80,9 @@ const SHORTCUTS: &[(&str, &str, &str)] = &[
         "Save As is not bound; ⌘S still saves.",
     ),
     ("⌘⇧T", "Toggle title bar", ""),
+    ("⌘=", "Zoom in", ""),
+    ("⌘-", "Zoom out", ""),
+    ("⌘0", "Reset zoom", ""),
     ("⌘,", "Open settings", ""),
     (
         "⌘⇧P",

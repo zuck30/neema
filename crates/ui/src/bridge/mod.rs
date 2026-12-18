@@ -56,6 +56,15 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = setTerminalInputEnabled)]
     pub fn set_terminal_input_enabled(enabled: bool);
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = zoomIn)]
+    pub fn zoom_in() -> f64;
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = zoomOut)]
+    pub fn zoom_out() -> f64;
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = zoomReset)]
+    pub fn zoom_reset() -> f64;
 }
 
 /// Read the current xterm viewport size as a `(cols, rows)` pair.
