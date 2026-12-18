@@ -125,13 +125,60 @@ function mountTerminal(container, onData, onResize, onAlternate) {
     handlers.onData(bytesToBase64(bytes));
   });
 
+  const sendKeySequence = (sequence, event) => {
+    event.preventDefault();
+    if (typeof term.input === 'function') {
+      term.input(sequence, true);
+    } else if (handlers) {
+      const bytes = new TextEncoder().encode(sequence);
+      handlers.onData(bytesToBase64(bytes));
+    }
+    return false;
+  };
+
   term.attachCustomKeyEventHandler((event) => {
     if (event.type !== 'keydown') return true;
-    if (event.metaKey && event.key.toLowerCase() === 'c' && term.hasSelection()) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(term.getSelection()).catch(() => {});
+    const key = event.key;
+    const lower = key.toLowerCase();
+    const isBackspace = key === 'Backspace';
+    const isDelete = key === 'Delete';
+    const isLeft = key === 'ArrowLeft';
+    const isRight = key === 'ArrowRight';
+
+    if (event.metaKey && !event.ctrlKey) {
+      if (lower === 'c' && !event.altKey && term.hasSelection()) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(term.getSelection()).catch(() => {});
+        }
+        return false;
       }
-      return false;
+      // macOS terminal conventions: cmd-delete kills to the start of the
+      // line, cmd-shift/option variants edit by word, cmd-arrows jump to the
+      // line boundaries, and cmd-option arrows move by word.
+      if (isBackspace) {
+        if (event.altKey) return sendKeySequence('\x1b\x7f', event);
+        if (event.shiftKey) return sendKeySequence('\x0b', event);
+        return sendKeySequence('\x15', event);
+      }
+      if (isDelete) {
+        if (event.altKey) return sendKeySequence('\x1bd', event);
+        return sendKeySequence('\x0b', event);
+      }
+      if (isLeft) {
+        if (event.altKey) return sendKeySequence('\x1bb', event);
+        return sendKeySequence('\x01', event);
+      }
+      if (isRight) {
+        if (event.altKey) return sendKeySequence('\x1bf', event);
+        return sendKeySequence('\x05', event);
+      }
+    }
+
+    if (event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (isBackspace) return sendKeySequence('\x1b\x7f', event);
+      if (isDelete) return sendKeySequence('\x1bd', event);
+      if (isLeft) return sendKeySequence('\x1bb', event);
+      if (isRight) return sendKeySequence('\x1bf', event);
     }
     return true;
   });

@@ -12,7 +12,7 @@ use crate::files::{
     create_entry_in_root, read_file_in_root, write_file_in_root, CreatedEntry, FilePayload,
     SavedFile,
 };
-use crate::git::{git_info, GitInfo};
+use crate::git::{git_info, GitFileStatus, GitInfo};
 use crate::paths::{path_to_string, resolve_existing_in_root};
 use crate::pty::{shell_name, ExitCallback, OutputCallback, PtySession, SessionId};
 use crate::state::{AppState, RecentFolders};
@@ -25,6 +25,7 @@ pub struct OpenedFolder {
     pub name: String,
     pub git_branch: Option<String>,
     pub git_dirty: bool,
+    pub git_files: std::collections::BTreeMap<String, GitFileStatus>,
     pub shell: String,
 }
 
@@ -38,6 +39,7 @@ pub struct Bootstrap {
 #[derive(Clone, Debug, Serialize)]
 pub struct FsChangedPayload {
     pub dirs: Vec<String>,
+    pub git_changed: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -95,7 +97,14 @@ pub async fn open_folder(
 ) -> Result<OpenedFolder, AppError> {
     let _guard = state.session_ops.lock().await;
     let requested = PathBuf::from(&path);
-    let (canonical, GitInfo { branch, dirty }) = run_blocking(move || {
+    let (
+        canonical,
+        GitInfo {
+            branch,
+            dirty,
+            files,
+        },
+    ) = run_blocking(move || {
         let canonical = requested
             .canonicalize()
             .map_err(|error| match error.kind() {
@@ -123,8 +132,10 @@ pub async fn open_folder(
     let app_for_events = app.clone();
     let watch_root = canonical.clone();
     let watcher = run_blocking(move || {
-        start_watching(&watch_root, move |dirs| {
-            if let Err(error) = app_for_events.emit("fs_changed", FsChangedPayload { dirs }) {
+        start_watching(&watch_root, move |dirs, git_changed| {
+            if let Err(error) =
+                app_for_events.emit("fs_changed", FsChangedPayload { dirs, git_changed })
+            {
                 tracing::warn!(%error, "could not emit fs_changed");
             }
         })
@@ -151,8 +162,15 @@ pub async fn open_folder(
         name,
         git_branch: branch,
         git_dirty: dirty,
+        git_files: files,
         shell: shell_name(),
     })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn git_status(state: State<'_, AppState>) -> Result<GitInfo, AppError> {
+    let root = state.root()?;
+    run_blocking(move || Ok(git_info(&root))).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

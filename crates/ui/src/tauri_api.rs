@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -29,12 +31,29 @@ impl std::fmt::Display for ApiError {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GitFileStatus {
+    pub index: Option<String>,
+    pub worktree: Option<String>,
+    pub staged: bool,
+    pub unstaged: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GitInfo {
+    pub branch: Option<String>,
+    pub dirty: bool,
+    pub files: BTreeMap<String, GitFileStatus>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OpenedFolder {
     pub root: String,
     pub name: String,
     pub git_branch: Option<String>,
     pub git_dirty: bool,
+    #[serde(default)]
+    pub git_files: BTreeMap<String, GitFileStatus>,
     pub shell: String,
 }
 
@@ -84,6 +103,8 @@ pub struct CreatedEntry {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FsChangedPayload {
     pub dirs: Vec<String>,
+    #[serde(default)]
+    pub git_changed: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,6 +168,10 @@ pub async fn pick_folder() -> Result<Option<String>, ApiError> {
 
 pub async fn open_folder(path: &str) -> Result<OpenedFolder, ApiError> {
     call("open_folder", json!({ "path": path })).await
+}
+
+pub async fn git_status() -> Result<GitInfo, ApiError> {
+    call("git_status", json!({})).await
 }
 
 pub async fn list_dir(

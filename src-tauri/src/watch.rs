@@ -40,14 +40,20 @@ impl Drop for WatcherHandle {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct WatchBatch {
+    dirs: Vec<String>,
+    git_changed: bool,
+}
+
 /// Start one recursive watcher for `root`, debounced before calling `on_change`,
-/// with the affected directories as strings.
+/// with the affected directories as strings and whether git metadata changed.
 pub fn start_watching(
     root: &Path,
-    on_change: impl Fn(Vec<String>) + Send + 'static,
+    on_change: impl Fn(Vec<String>, bool) + Send + 'static,
 ) -> Result<WatcherHandle, AppError> {
     let root = root.to_path_buf();
-    let (tx, rx) = mpsc::channel::<Vec<String>>();
+    let (tx, rx) = mpsc::channel::<WatchBatch>();
     let callback_root = root.clone();
     let mut watcher = recommended_watcher(move |result: notify::Result<Event>| match result {
         Ok(event) => {
@@ -57,8 +63,12 @@ pub fn start_watching(
                 return;
             }
             let dirs = affected_dirs(&callback_root, &event.paths);
-            if !dirs.is_empty() {
-                let _ = tx.send(dirs);
+            let git_changed = event
+                .paths
+                .iter()
+                .any(|path| is_git_metadata_path(&callback_root, path));
+            if !dirs.is_empty() || git_changed {
+                let _ = tx.send(WatchBatch { dirs, git_changed });
             }
         }
         Err(error) => tracing::debug!(%error, "filesystem watcher error"),
@@ -90,11 +100,12 @@ pub fn start_watching(
 }
 
 fn debounce_loop(
-    rx: mpsc::Receiver<Vec<String>>,
+    rx: mpsc::Receiver<WatchBatch>,
     stop: Arc<AtomicBool>,
-    on_change: impl Fn(Vec<String>),
+    on_change: impl Fn(Vec<String>, bool),
 ) {
     let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut pending_git = false;
     let mut deadline: Option<Instant> = None;
     while !stop.load(Ordering::SeqCst) {
         let wait = match deadline {
@@ -104,17 +115,19 @@ fn debounce_loop(
             None => Duration::from_millis(50),
         };
         match rx.recv_timeout(wait) {
-            Ok(dirs) => {
-                pending.extend(dirs);
+            Ok(batch) => {
+                pending.extend(batch.dirs);
+                pending_git |= batch.git_changed;
                 deadline = Some(Instant::now() + DEBOUNCE_WINDOW);
             }
             Err(RecvTimeoutError::Timeout) => {
                 if let Some(due) = deadline {
                     if Instant::now() >= due {
                         let dirs: Vec<String> = std::mem::take(&mut pending).into_iter().collect();
+                        let git_changed = std::mem::replace(&mut pending_git, false);
                         deadline = None;
-                        if !dirs.is_empty() {
-                            on_change(dirs);
+                        if !dirs.is_empty() || git_changed {
+                            on_change(dirs, git_changed);
                         }
                     }
                 }
@@ -122,6 +135,14 @@ fn debounce_loop(
             Err(RecvTimeoutError::Disconnected) => break,
         }
     }
+}
+
+/// Whether a changed path lives under the repository `.git` metadata folder.
+pub fn is_git_metadata_path(root: &Path, path: &Path) -> bool {
+    path.strip_prefix(root)
+        .ok()
+        .and_then(|relative| relative.components().next())
+        .is_some_and(|component| component.as_os_str() == ".git")
 }
 
 /// Reduce changed paths to their parent directories, skipping ignored folders.
@@ -164,6 +185,8 @@ mod tests {
         ];
         let dirs = affected_dirs(&root, &paths);
         assert_eq!(dirs, vec!["/repo".to_owned(), "/repo/src".to_owned()]);
+        assert!(is_git_metadata_path(&root, &root.join(".git/index")));
+        assert!(!is_git_metadata_path(&root, &root.join("src/main.rs")));
     }
 
     #[test]
@@ -178,14 +201,14 @@ mod tests {
         );
         let root = std::env::temp_dir().join(unique);
         fs::create_dir_all(&root).expect("create temp dir");
-        let (tx, rx) = mpsc::channel::<Vec<String>>();
-        let mut handle = start_watching(&root, move |dirs| {
-            let _ = tx.send(dirs);
+        let (tx, rx) = mpsc::channel::<(Vec<String>, bool)>();
+        let mut handle = start_watching(&root, move |dirs, git_changed| {
+            let _ = tx.send((dirs, git_changed));
         })
         .expect("watcher should start");
 
         fs::write(root.join("hello.txt"), "hi").expect("write file");
-        let dirs = rx
+        let (dirs, _) = rx
             .recv_timeout(Duration::from_secs(5))
             .expect("watcher should report change");
         let root_text = root.to_string_lossy();

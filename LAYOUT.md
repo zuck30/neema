@@ -47,7 +47,7 @@ API on `LayoutState`: `list_profiles()`, `save_profile(name)`, `load_profile(nam
 - every region header has a 6-dot drag grip (`components/region_header.rs`). dragging shows a translucent ghost and left / right / bottom / float drop zones. dropping re-docks or floats the region; `Esc` cancels.
 - double-clicking a region header toggles maximize/restore; the bottom panel header uses the same maximize signal as `⌘J`.
 - floating windows (`components/floating_window.rs`) are in-webview portal panels with title bar, grip, close, dock-back button, 8 resize handles, viewport clamping and 8px edge snapping. active floating window shortcuts: `⌘⇧←/→` move by 16px, `⌘⇧↑/↓` resize by 16px, `⌘⇧D` re-docks, `Esc` closes.
-- resize handles (`components/resize_handle.rs`) use pointer capture, 4px hit area, 1px center line, 2px focus-ring highlight at 40% opacity, arrow keys (8px), Home/End, `aria-valuenow` and double-click reset. resizing triggers a debounced 100ms terminal fit and updates the pty size.
+- resize handles (`components/resize_handle.rs`) use pointer capture, 8px hit area, 1px center line, 2px focus-ring highlight at 40% opacity, arrow keys (8px), Home/End, `aria-valuenow` and double-click reset. resizing triggers a debounced 100ms terminal fit and updates the pty size.
 - drag gestures blur the terminal, disable xterm stdin and lock text selection; `Esc` restores.
 
 # shortcuts

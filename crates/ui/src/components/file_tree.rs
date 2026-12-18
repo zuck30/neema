@@ -1,7 +1,11 @@
+use std::collections::{BTreeMap, HashMap};
+
 use leptos::prelude::*;
 
+use crate::diagnostics::{Diagnostic, DiagnosticSeverity};
 use crate::layout::{LayoutState, RegionId, SettingsTab};
 use crate::store::{AppStore, NewEntryKind};
+use crate::tauri_api::GitFileStatus;
 use crate::tree_state::{Row, RowKind, TreeStore, TREE_INDENT_PX};
 
 use super::icons::{ChevronDown, ChevronRight, CloseIcon, FileIcon, FolderIcon, FolderOpenIcon};
@@ -223,6 +227,207 @@ fn padding_for(depth: usize) -> String {
     format!("{}px", 4 + depth * TREE_INDENT_PX)
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct GitDecoration {
+    badge: Option<String>,
+    class: &'static str,
+    title: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct DiagnosticDecoration {
+    badge: String,
+    class: &'static str,
+    title: String,
+}
+
+fn status_label(code: &str) -> &'static str {
+    match code {
+        "M" => "modified",
+        "A" => "added",
+        "D" => "deleted",
+        "R" => "renamed",
+        "C" => "copied",
+        "U" => "conflict",
+        "T" => "type changed",
+        "?" => "untracked",
+        _ => "changed",
+    }
+}
+
+fn git_file_decoration(status: &GitFileStatus) -> Option<GitDecoration> {
+    let index = status.index.as_deref().filter(|code| *code != "?");
+    let worktree = status.worktree.as_deref();
+    let untracked = worktree == Some("?") || status.index.as_deref() == Some("?");
+    if untracked {
+        return Some(GitDecoration {
+            badge: Some("U".into()),
+            class: "untracked",
+            title: "Untracked".into(),
+        });
+    }
+    if index.is_none() && worktree.is_none() {
+        return None;
+    }
+    let conflicted = index == Some("U")
+        || worktree == Some("U")
+        || matches!(
+            (index, worktree),
+            (Some("A"), Some("A")) | (Some("D"), Some("D"))
+        );
+    let badge = if conflicted {
+        "U".to_owned()
+    } else {
+        match (index, worktree) {
+            (Some(staged), Some(unstaged)) if staged == unstaged => staged.to_owned(),
+            (Some(staged), Some(unstaged)) => format!("{staged}{unstaged}"),
+            (Some(staged), None) => staged.to_owned(),
+            (None, Some(unstaged)) => unstaged.to_owned(),
+            _ => return None,
+        }
+    };
+    let class = if conflicted {
+        "conflict"
+    } else if index == Some("D") || worktree == Some("D") {
+        "deleted"
+    } else if status.staged && !status.unstaged {
+        "staged"
+    } else if status.staged && status.unstaged {
+        if worktree == Some("M") || worktree == Some("T") {
+            "modified"
+        } else {
+            "staged"
+        }
+    } else {
+        "modified"
+    };
+    let title = if conflicted {
+        "Conflict".to_owned()
+    } else if status.staged && status.unstaged {
+        format!(
+            "Staged: {} · Unstaged: {}",
+            status_label(index.unwrap_or("")),
+            status_label(worktree.unwrap_or(""))
+        )
+    } else if status.staged {
+        format!("Staged: {}", status_label(index.unwrap_or("")))
+    } else {
+        format!("Unstaged: {}", status_label(worktree.unwrap_or("")))
+    };
+    Some(GitDecoration {
+        badge: Some(badge),
+        class,
+        title,
+    })
+}
+
+fn aggregate_git_status(
+    files: &BTreeMap<String, GitFileStatus>,
+    path: &str,
+    is_dir: bool,
+) -> Option<GitDecoration> {
+    if !is_dir {
+        return files.get(path).and_then(git_file_decoration);
+    }
+    let prefix = format!("{path}/");
+    let mut best: Option<(u8, GitDecoration)> = None;
+    let mut changed_files = 0_usize;
+    for (file_path, status) in files {
+        if !file_path.starts_with(&prefix) {
+            continue;
+        }
+        let Some(decoration) = git_file_decoration(status) else {
+            continue;
+        };
+        changed_files += 1;
+        let priority = match decoration.class {
+            "conflict" | "deleted" => 4,
+            "modified" => 3,
+            _ => 2,
+        };
+        if best.as_ref().is_none_or(|(current, _)| priority > *current) {
+            best = Some((priority, decoration));
+        }
+    }
+    best.map(|(_, mut decoration)| {
+        decoration.badge = None;
+        decoration.title = format!(
+            "{changed_files} changed {}",
+            if changed_files == 1 { "file" } else { "files" }
+        );
+        decoration
+    })
+}
+
+fn aggregate_diagnostics(
+    diagnostics: &HashMap<String, Vec<Diagnostic>>,
+    path: &str,
+    is_dir: bool,
+) -> Option<DiagnosticDecoration> {
+    let prefix = format!("{path}/");
+    let mut errors = 0_usize;
+    let mut warnings = 0_usize;
+    let mut first_message: Option<String> = None;
+    let mut consider = |diagnostics: &[Diagnostic]| {
+        for diagnostic in diagnostics {
+            match diagnostic.severity {
+                DiagnosticSeverity::Error => errors += 1,
+                DiagnosticSeverity::Warning => warnings += 1,
+            }
+            if first_message.is_none() {
+                first_message = Some(diagnostic.message.clone());
+            }
+        }
+    };
+    if is_dir {
+        for (file_path, file_diagnostics) in diagnostics {
+            if file_path.starts_with(&prefix) {
+                consider(file_diagnostics);
+            }
+        }
+    } else if let Some(file_diagnostics) = diagnostics.get(path) {
+        consider(file_diagnostics);
+    }
+    drop(consider);
+    if errors == 0 && warnings == 0 {
+        return None;
+    }
+    let (class, badge, title) = if errors > 0 {
+        let suffix = if warnings > 0 {
+            format!(
+                ", {warnings} {}",
+                if warnings == 1 { "warning" } else { "warnings" }
+            )
+        } else {
+            String::new()
+        };
+        (
+            "has-error",
+            errors.to_string(),
+            format!(
+                "{errors} {}{suffix}: {}",
+                if errors == 1 { "error" } else { "errors" },
+                first_message.unwrap_or_default()
+            ),
+        )
+    } else {
+        (
+            "has-warning",
+            warnings.to_string(),
+            format!(
+                "{warnings} {}: {}",
+                if warnings == 1 { "warning" } else { "warnings" },
+                first_message.unwrap_or_default()
+            ),
+        )
+    };
+    Some(DiagnosticDecoration {
+        badge,
+        class,
+        title,
+    })
+}
+
 fn render_row(tree: TreeStore, store: AppStore, row: Row) -> AnyView {
     let Row { depth, kind } = row;
     let padding = padding_for(depth);
@@ -236,23 +441,59 @@ fn render_row(tree: TreeStore, store: AppStore, row: Row) -> AnyView {
             loading,
         } => {
             let click_path = path.clone();
-            let active_path = path.clone();
-            let title = path.clone();
             let icon_name = name.clone();
-            let class = if is_dir {
+            let row_class_path = path.clone();
+            let row_title_path = path.clone();
+            let name_class_path = path.clone();
+            let diag_badge_path = path.clone();
+            let diag_title_path = path.clone();
+            let git_badge_path = path.clone();
+            let git_class_path = path.clone();
+            let git_title_path = path.clone();
+            let base_class = if is_dir {
                 "tree-row dir"
             } else {
                 "tree-row file"
             };
             view! {
                 <button
-                    class=class
-                    class:active=move || {
-                        !is_dir
-                            && store.editor.active_path.get().as_deref() == Some(active_path.as_str())
+                    class=move || {
+                        let mut classes = vec![base_class.to_owned()];
+                        if !is_dir
+                            && store
+                                .editor
+                                .active_path
+                                .with(|active| active.as_deref() == Some(row_class_path.as_str()))
+                        {
+                            classes.push("active".into());
+                        }
+                        if let Some(decoration) = store.git_files.with(|files| {
+                            aggregate_git_status(files, &git_class_path, is_dir)
+                        }) {
+                            classes.push(decoration.class.to_owned());
+                        }
+                        if let Some(decoration) = store.diagnostics.with(|map| {
+                            aggregate_diagnostics(map, &git_class_path, is_dir)
+                        }) {
+                            classes.push(decoration.class.to_owned());
+                        }
+                        classes.join(" ")
                     }
                     style=format!("padding-left: {padding}")
-                    title=title
+                    title=move || {
+                        let mut parts = vec![row_title_path.clone()];
+                        if let Some(decoration) = store.diagnostics.with(|map| {
+                            aggregate_diagnostics(map, &diag_title_path, is_dir)
+                        }) {
+                            parts.insert(0, decoration.title);
+                        }
+                        if let Some(decoration) = store.git_files.with(|files| {
+                            aggregate_git_status(files, &git_title_path, is_dir)
+                        }) {
+                            parts.insert(0, decoration.title);
+                        }
+                        parts.join(" — ")
+                    }
                     on:click=move |_| {
                         if is_dir {
                             tree.toggle_dir(click_path.clone());
@@ -286,9 +527,49 @@ fn render_row(tree: TreeStore, store: AppStore, row: Row) -> AnyView {
                         }
                         .into_any()
                     }}
-                    <span class="tree-name">{name}</span>
-                    {is_symlink.then(|| view! { <span class="tree-badge" title="symlink">"@"</span> })}
-                    {(is_dir && loading).then(|| view! { <span class="tree-badge">"…"</span> })}
+                    <span
+                        class=move || {
+                            let mut classes = vec!["tree-name".to_owned()];
+                            if let Some(decoration) = store.diagnostics.with(|map| {
+                                aggregate_diagnostics(map, &name_class_path, is_dir)
+                            }) {
+                                classes.push(decoration.class.to_owned());
+                            }
+                            classes.join(" ")
+                        }
+                    >
+                        {name}
+                    </span>
+                    <span class="tree-decorations">
+                        {move || {
+                            store
+                                .diagnostics
+                                .with(|map| aggregate_diagnostics(map, &diag_badge_path, is_dir))
+                                .map(|decoration| {
+                                    view! {
+                                        <span
+                                            class=format!("tree-badge diag-badge {}", decoration.class)
+                                            title=decoration.title
+                                        >
+                                            {decoration.badge}
+                                        </span>
+                                    }
+                                })
+                        }}
+                        {move || {
+                            let decoration = store
+                                .git_files
+                                .with(|files| aggregate_git_status(files, &git_badge_path, is_dir))?;
+                            let badge = decoration.badge?;
+                            Some(view! {
+                                <span class="tree-badge git-badge" title=decoration.title>
+                                    {badge}
+                                </span>
+                            })
+                        }}
+                        {is_symlink.then(|| view! { <span class="tree-badge" title="symlink">"@"</span> })}
+                        {(is_dir && loading).then(|| view! { <span class="tree-badge">"…"</span> })}
+                    </span>
                 </button>
             }
             .into_any()

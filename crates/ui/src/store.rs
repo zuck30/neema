@@ -1,11 +1,14 @@
+use std::collections::{BTreeMap, HashMap};
+
 use leptos::prelude::*;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::bridge;
+use crate::diagnostics::{analyze_file, Diagnostic, DiagnosticSeverity};
 use crate::tauri_api::{
-    self, ApiError, DragDropPayload, FsChangedPayload, OpenedFolder, PtyExitPayload,
+    self, ApiError, DragDropPayload, FsChangedPayload, GitFileStatus, OpenedFolder, PtyExitPayload,
     PtyOutputPayload,
 };
 use crate::tree_state::TreeStore;
@@ -209,6 +212,8 @@ pub struct AppStore {
     pub new_entry_kind: RwSignal<Option<NewEntryKind>>,
     pub new_entry_name: RwSignal<String>,
     pub creating_entry: RwSignal<bool>,
+    pub git_files: RwSignal<BTreeMap<String, GitFileStatus>>,
+    pub diagnostics: RwSignal<HashMap<String, Vec<Diagnostic>>>,
 }
 
 impl Default for AppStore {
@@ -245,6 +250,8 @@ impl AppStore {
             new_entry_kind: RwSignal::new(None),
             new_entry_name: RwSignal::new(String::new()),
             creating_entry: RwSignal::new(false),
+            git_files: RwSignal::new(BTreeMap::new()),
+            diagnostics: RwSignal::new(HashMap::new()),
         }
     }
 
@@ -398,6 +405,8 @@ impl AppStore {
                 self.new_entry_name.set(String::new());
                 self.creating_entry.set(false);
                 self.editor.reset();
+                self.diagnostics.set(HashMap::new());
+                self.git_files.set(folder.git_files.clone());
                 self.shell_name.set(folder.shell.clone());
                 self.last_folder.set(Some(folder.root.clone()));
                 let root_for_recent = folder.root.clone();
@@ -548,7 +557,41 @@ impl AppStore {
         if self.busy.get_untracked() {
             return;
         }
+        let refresh_git = payload.git_changed || !payload.dirs.is_empty();
         self.tree.refresh_dirs(payload.dirs);
+        if refresh_git {
+            self.refresh_git_status();
+        }
+    }
+
+    pub fn refresh_git_status(self) {
+        if self.folder.get_untracked().is_none() {
+            return;
+        }
+        spawn_local(async move {
+            match tauri_api::git_status().await {
+                Ok(info) => {
+                    self.git_files.set(info.files);
+                    self.folder.update(|folder| {
+                        if let Some(folder) = folder {
+                            folder.git_branch = info.branch;
+                            folder.git_dirty = info.dirty;
+                        }
+                    });
+                }
+                Err(error) => tracing::debug!(%error, "git status refresh failed"),
+            }
+        });
+    }
+
+    pub fn set_diagnostics(self, path: String, diagnostics: Vec<Diagnostic>) {
+        self.diagnostics.update(|map| {
+            if diagnostics.is_empty() {
+                map.remove(&path);
+            } else {
+                map.insert(path, diagnostics);
+            }
+        });
     }
 
     pub fn send_raw_input(self, base64_data: String) {
@@ -653,6 +696,7 @@ impl AppStore {
             self.editor.cursor_col.set(1);
             match tauri_api::read_file(&path).await {
                 Ok(file) => {
+                    let diagnostics = analyze_file(&file.path, &file.content);
                     let mut active_path = None;
                     self.editor.tabs.update(|tabs| {
                         if let Some(tab) = tabs.iter_mut().find(|tab| tab.path == path) {
@@ -673,6 +717,7 @@ impl AppStore {
                             active_path = Some(tab.path.clone());
                         }
                     });
+                    self.set_diagnostics(file.path.clone(), diagnostics);
                     if self.editor.active_path.get_untracked().as_deref() == Some(path.as_str()) {
                         if let Some(updated) = active_path {
                             self.editor.active_path.set(Some(updated));
@@ -686,6 +731,15 @@ impl AppStore {
                             tab.error = Some(error.message.clone());
                         }
                     });
+                    self.set_diagnostics(
+                        path.clone(),
+                        vec![Diagnostic {
+                            severity: DiagnosticSeverity::Error,
+                            line: 0,
+                            column: 0,
+                            message: error.message.clone(),
+                        }],
+                    );
                     self.show_toast(ToastKind::Error, error.message);
                 }
             }
@@ -728,6 +782,11 @@ impl AppStore {
                 }
             }
         });
+        if removed {
+            self.diagnostics.update(|map| {
+                map.remove(&path);
+            });
+        }
         if removed && was_active {
             self.editor.active_path.set(next_active);
             self.editor.cursor_line.set(1);
@@ -739,12 +798,14 @@ impl AppStore {
         let Some(active) = self.editor.active_path.get_untracked() else {
             return;
         };
+        let diagnostics = analyze_file(&active, &value);
         self.editor.tabs.update(|tabs| {
             if let Some(tab) = tabs.iter_mut().find(|tab| tab.path == active) {
                 tab.dirty = value != tab.original;
                 tab.content = value;
             }
         });
+        self.set_diagnostics(active, diagnostics);
     }
 
     pub fn save_file(self) {

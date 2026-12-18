@@ -1,6 +1,7 @@
 pub mod app;
 pub mod bridge;
 pub mod components;
+pub mod diagnostics;
 pub mod file_icons;
 pub mod layout;
 pub mod store;

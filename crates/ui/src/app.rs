@@ -142,11 +142,15 @@ pub fn App() -> impl IntoView {
                         fallback=move || view! { <WelcomeScreen /> }
                     >
                         <div class="workspace-column">
-                            {move || editor_in_main().then(|| view! { <EditorPane /> })}
-                            {move || resize_handle_visible().then(|| view! { <HorizontalHandle /> })}
-                            {move || {
-                                bottom_main().then(|| view! { <TerminalPane /> })
-                            }}
+                            <Show when=move || editor_in_main()>
+                                <EditorPane />
+                            </Show>
+                            <Show when=move || resize_handle_visible()>
+                                <HorizontalHandle />
+                            </Show>
+                            <Show when=move || bottom_main()>
+                                <TerminalPane />
+                            </Show>
                         </div>
                     </Show>
                 </main>

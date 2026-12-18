@@ -2,6 +2,7 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
 use crate::bridge;
+use crate::diagnostics::DiagnosticSeverity;
 use crate::layout::{LayoutState, RegionId};
 use crate::store::{AppStore, AssetKind, EditorTab};
 use crate::syntax::Language;
@@ -117,6 +118,28 @@ pub fn EditorPane() -> impl IntoView {
     }
 }
 
+fn tab_diagnostic_counts(store: AppStore, path: &str) -> Option<(usize, usize, String)> {
+    store.diagnostics.with(|map| {
+        let diagnostics = map.get(path)?;
+        let errors = diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
+            .count();
+        let warnings = diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Warning)
+            .count();
+        if errors == 0 && warnings == 0 {
+            return None;
+        }
+        let first = diagnostics
+            .first()
+            .map(|diagnostic| diagnostic.message.clone())
+            .unwrap_or_default();
+        Some((errors, warnings, first))
+    })
+}
+
 fn render_tab(store: AppStore, tab: EditorTab) -> AnyView {
     let click_path = tab.path.clone();
     let close_path = tab.path.clone();
@@ -125,6 +148,8 @@ fn render_tab(store: AppStore, tab: EditorTab) -> AnyView {
     let name = tab.name.clone();
     let icon_name = tab.name.clone();
     let dirty = tab.dirty;
+    let name_class_path = tab.path.clone();
+    let badge_path = tab.path.clone();
     view! {
         <div
             class="tab"
@@ -135,7 +160,40 @@ fn render_tab(store: AppStore, tab: EditorTab) -> AnyView {
             on:click=move |_| store.activate_tab(click_path.clone())
         >
             <FileIcon name=icon_name />
-            <span class="tab-name">{name.clone()}</span>
+            <span
+                class=move || {
+                    match tab_diagnostic_counts(store, &name_class_path) {
+                        Some((errors, _, _)) if errors > 0 => "tab-name has-error",
+                        Some(_) => "tab-name has-warning",
+                        None => "tab-name",
+                    }
+                }
+            >
+                {name.clone()}
+            </span>
+            {move || {
+                let (errors, warnings, first) = tab_diagnostic_counts(store, &badge_path)?;
+                let (class, count, label) = if errors > 0 {
+                    (
+                        "tab-diag-badge has-error",
+                        errors,
+                        if errors == 1 { "error" } else { "errors" },
+                    )
+                } else {
+                    (
+                        "tab-diag-badge has-warning",
+                        warnings,
+                        if warnings == 1 { "warning" } else { "warnings" },
+                    )
+                };
+                Some(
+                    view! {
+                        <span class=class title=format!("{count} {label}: {first}")>
+                            {count}
+                        </span>
+                    },
+                )
+            }}
             <button
                 class="tab-close"
                 title=if dirty { "Unsaved changes — close tab" } else { "Close tab" }

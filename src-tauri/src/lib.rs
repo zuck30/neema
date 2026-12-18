@@ -49,6 +49,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .invoke_handler(tauri::generate_handler![
             commands::pick_folder,
             commands::open_folder,
+            commands::git_status,
             commands::list_dir,
             commands::read_file,
             commands::write_file,
