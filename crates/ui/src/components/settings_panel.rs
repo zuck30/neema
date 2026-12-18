@@ -435,7 +435,7 @@ pub fn SettingsPanel() -> impl IntoView {
                         <span class="settings-title">"Workbench Settings"</span>
                         <button
                             type="button"
-                            class="icon-btn small"
+                            class="icon-btn settings-close"
                             aria-label="close settings"
                             title="Close (Esc)"
                             on:click=move |_| layout.cancel_settings()
