@@ -632,6 +632,7 @@ code {
 .info-table-wrapper {
   max-width: 900px;
   margin: 0 auto;
+  padding: 3px;
   overflow-x: auto;
   border: 1px solid var(--dual-edge-outer);
   border-radius: var(--radius-card);
@@ -694,6 +695,7 @@ code {
 .shortcuts-table-wrapper {
   max-width: 780px;
   margin: 0 auto;
+  padding: 3px;
   overflow-x: auto;
   border: 1px solid var(--dual-edge-outer);
   border-radius: var(--radius-card);
@@ -1043,15 +1045,6 @@ code {
     padding-top: 3rem;
   }
 
-  .hero-buttons {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .btn {
-    width: 100%;
-  }
-
   .shot-frame figcaption {
     flex-direction: column;
     gap: 0.25rem;
@@ -1076,6 +1069,63 @@ code {
   .release-banner {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* Dual-edge borders */
+
+.btn {
+  border-color: var(--dual-edge-outer);
+  outline: 1px solid var(--dual-edge-inner);
+  outline-offset: -4px;
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible,
+.btn-outline:hover,
+.btn-outline:focus-visible {
+  outline-color: var(--dual-edge-inner);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--dual-edge-inner);
+}
+
+/* Compact hero actions: keep all three buttons on one line */
+.hero-buttons {
+  flex-wrap: nowrap;
+  gap: clamp(0.35rem, 1vw, 0.75rem);
+}
+
+.hero-buttons .btn {
+  min-height: 2.15rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.72rem;
+  gap: 0.4rem;
+}
+
+.hero-buttons .btn .btn-arrow {
+  width: 0.34rem;
+  height: 0.34rem;
+}
+
+@media (max-width: 600px) {
+  .hero-buttons {
+    gap: 0.28rem;
+  }
+
+  .hero-buttons .btn {
+    min-height: 2rem;
+    padding: 0.38rem 0.5rem;
+    font-size: 0.58rem;
+    gap: 0.28rem;
+  }
+
+  .hero-buttons .btn .btn-arrow {
+    width: 0.28rem;
+    height: 0.28rem;
   }
 }
 
