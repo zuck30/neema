@@ -39,6 +39,23 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = isAlternate)]
     pub fn is_alternate() -> bool;
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = applyTerminalTheme)]
+    pub fn apply_terminal_theme(
+        theme_json: &str,
+        font_family: &str,
+        font_size: u8,
+        line_height: f32,
+    );
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = scheduleTerminalFit)]
+    pub fn schedule_terminal_fit();
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = blurTerminal)]
+    pub fn blur_terminal();
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = setTerminalInputEnabled)]
+    pub fn set_terminal_input_enabled(enabled: bool);
 }
 
 /// Read the current xterm viewport size as a `(cols, rows)` pair.

@@ -52,7 +52,7 @@ pub fn TerminalPane() -> impl IntoView {
                 if store.terminal_full() {
                     String::new()
                 } else {
-                    format!("height: {}px", layout.panel_height.get())
+                    format!("height: {}px", layout.panel_height())
                 }
             }
         >

@@ -122,7 +122,7 @@ pub fn VerticalHandle() -> impl IntoView {
             aria-controls="explorer"
             aria-valuemin=SIDEBAR_WIDTH_MIN
             aria-valuemax=SIDEBAR_WIDTH_MAX
-            aria-valuenow=move || format!("{:.0}", layout.sidebar_width.get())
+            aria-valuenow=move || format!("{:.0}", layout.sidebar_width())
             on:pointerdown=move |event: web_sys::PointerEvent| {
                 if event.button() != 0 {
                     return;
@@ -138,7 +138,7 @@ pub fn VerticalHandle() -> impl IntoView {
                 drag.set(Some(DragState {
                     pointer_id,
                     start_pos: f64::from(event.client_x()),
-                    start_size: layout.sidebar_width.get_untracked(),
+                    start_size: layout.sidebar_width(),
                 }));
                 begin_body_drag(Axis::Vertical);
             }
@@ -147,11 +147,11 @@ pub fn VerticalHandle() -> impl IntoView {
                 match event.key().as_str() {
                     "ArrowLeft" => {
                         event.prevent_default();
-                        layout.set_sidebar_width(layout.sidebar_width.get_untracked() - KEYBOARD_STEP);
+                        layout.set_sidebar_width(layout.sidebar_width() - KEYBOARD_STEP);
                     }
                     "ArrowRight" => {
                         event.prevent_default();
-                        layout.set_sidebar_width(layout.sidebar_width.get_untracked() + KEYBOARD_STEP);
+                        layout.set_sidebar_width(layout.sidebar_width() + KEYBOARD_STEP);
                     }
                     "Home" => {
                         event.prevent_default();
@@ -231,7 +231,7 @@ pub fn HorizontalHandle() -> impl IntoView {
             aria-controls="bottom-panel"
             aria-valuemin=PANEL_HEIGHT_MIN
             aria-valuemax=move || format!("{:.0}", layout.panel_max_height())
-            aria-valuenow=move || format!("{:.0}", layout.panel_height.get())
+            aria-valuenow=move || format!("{:.0}", layout.panel_height())
             on:pointerdown=move |event: web_sys::PointerEvent| {
                 if event.button() != 0 {
                     return;
@@ -247,7 +247,7 @@ pub fn HorizontalHandle() -> impl IntoView {
                 drag.set(Some(DragState {
                     pointer_id,
                     start_pos: f64::from(event.client_y()),
-                    start_size: layout.panel_height.get_untracked(),
+                    start_size: layout.panel_height(),
                 }));
                 begin_body_drag(Axis::Horizontal);
             }
@@ -256,11 +256,11 @@ pub fn HorizontalHandle() -> impl IntoView {
                 match event.key().as_str() {
                     "ArrowUp" => {
                         event.prevent_default();
-                        layout.set_panel_height(layout.panel_height.get_untracked() + KEYBOARD_STEP);
+                        layout.set_panel_height(layout.panel_height() + KEYBOARD_STEP);
                     }
                     "ArrowDown" => {
                         event.prevent_default();
-                        layout.set_panel_height(layout.panel_height.get_untracked() - KEYBOARD_STEP);
+                        layout.set_panel_height(layout.panel_height() - KEYBOARD_STEP);
                     }
                     "Home" => {
                         event.prevent_default();

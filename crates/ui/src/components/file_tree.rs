@@ -15,7 +15,7 @@ pub fn FileTree() -> impl IntoView {
     view! {
         <aside
             class="sidebar"
-            style=move || format!("width: {}px", layout.sidebar_width.get())
+            style=move || format!("width: {}px", layout.sidebar_width())
         >
             <div class="sidebar-header">
                 <span class="sidebar-title">"Explorer"</span>
