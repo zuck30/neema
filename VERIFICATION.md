@@ -29,3 +29,7 @@ it runs:
 # known notes
 
 - embedded frontend assets are rebuilt whenever `crates/ui/dist` changes because `src-tauri/build.rs` emits rerun-if-changed for the dist directory and index.html.
+
+# notes
+
+- the tauri `app.security.csp` header is currently omitted because WKWebView on macOS 26 terminates the web content process when it is present; the app still loads only local bundled assets and the scoped `neema-asset` protocol.
