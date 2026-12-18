@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="neema is a minimal rust workbench for files, code and cli agents. A calm terminal and file tree for opencode.">
+    <meta property="og:title" content="neema — a calm workbench for files, code and opencode">
+    <meta property="og:description" content="Pure black rust workbench with a file explorer, editor and real terminal. Built for opencode and cli agents.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://zuck30.github.io/neema/">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>neema is a calm workbench for files, code and agents</title>
+    <link rel="icon" type="image/png" href="assets/app-icon.png">
+    <link rel="apple-touch-icon" href="assets/app-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="header" role="banner">
+      <div class="wrapper header-inner">
+        <a href="#home" class="logo" aria-label="neema">
+          <img src="assets/app-icon.png" alt="" width="26" height="26">
+          <span>neema</span>
+        </a>
+
+        <nav class="nav" id="main-nav" role="navigation" aria-label="Main navigation">
+          <a href="#features" class="nav-item">Features</a>
+          <a href="#workflow" class="nav-item">Workflow</a>
+          <a href="#shortcuts" class="nav-item">Shortcuts</a>
+          <a href="#download" class="nav-item">Download</a>
+          <a href="https://github.com/zuck30/neema" class="nav-item" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+
+        <div class="header-actions">
+          <button class="theme-toggle" type="button" aria-label="Toggle theme">
+            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </button>
+          <a href="https://github.com/zuck30/neema" class="github-link" target="_blank" rel="noopener" aria-label="GitHub repository">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+          </a>
+          <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="main-nav">
+            <span class="hamburger"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main" role="main">
+      <section class="hero" id="home" aria-labelledby="hero-title">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-icon">
+          <img src="assets/app-icon.png" alt="neema app icon" width="76" height="76">
+        </div>
+        <span class="hero-badge">macOS · Apple Silicon &amp; Intel</span>
+        <h1 id="hero-title" class="hero-title">neema</h1>
+        <h2 class="hero-headline">A calm <span class="highlight">terminal and file tree</span> for opencode.</h2>
+        <p class="hero-subtitle">A minimal rust workbench for files, code and cli agents. Pure black, oxanium typography, a real pty terminal and a tiny editor, with no extra chrome.</p>
+        <div class="hero-buttons">
+          <a href="https://github.com/zuck30/neema/releases/latest" class="btn btn-primary" data-download="dmg" target="_blank" rel="noopener">
+            Download for macOS<span class="btn-arrow" aria-hidden="true"></span>
+          </a>
+          <a href="#features" class="btn btn-outline">Explore Features<span class="btn-arrow" aria-hidden="true"></span></a>
+          <a href="https://github.com/zuck30/neema" class="btn btn-outline" target="_blank" rel="noopener">View on GitHub<span class="btn-arrow" aria-hidden="true"></span></a>
+        </div>
+        <p class="hero-meta">
+          <span data-release-version>Latest release</span>
+          <span aria-hidden="true">·</span>
+          <span>Universal DMG</span>
+          <span aria-hidden="true">·</span>
+          <span>Free &amp; open source</span>
+        </p>
+      </section>
+
+      <section class="section screenshot-section" aria-label="neema workbench screenshot">
+        <div class="wrapper">
+          <figure class="shot-frame">
+            <img src="assets/neema.webp" alt="neema workbench showing the file explorer, code editor and opencode running in the terminal" width="1220" height="800">
+            <figcaption>
+              <span>neema workbench</span>
+              <span>explorer · editor · opencode terminal</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="features" aria-labelledby="features-title">
+        <div class="wrapper">
+          <header class="section-header">
+            <h2 id="features-title" class="section-title">What neema does</h2>
+            <p class="section-subtitle">Everything you need to open a folder, edit a file and run your cli agent — nothing you do not.</p>
+          </header>
+          <div class="cards-grid">
+            <article class="card">
+              <h3 class="card-title">Pure black rust workbench</h3>
+              <p class="card-desc">A native desktop shell built with rust, tauri and leptos. Oxanium interface font, flat icon buttons and a calm black palette that keeps the focus on your work.</p>
+            </article>
+            <article class="card">
+              <h3 class="card-title">Lazy file explorer</h3>
+              <p class="card-desc">Opens folders lazily, sorts folders first, hides dotfiles by default, skips noisy folders such as node_modules, dist and .git, and lets you create new files and folders in place.</p>
+            </article>
+            <article class="card">
+              <h3 class="card-title">Multi-tab editor</h3>
+              <p class="card-desc">Edit multiple tabs with dirty state, save with ⌘S, read line and column numbers and syntax colouring for rust, typescript, javascript, json, css, html, markdown, python, shell and go.</p>
+            </article>
+            <article class="card">
+              <h3 class="card-title">Image, video and audio previews</h3>
+              <p class="card-desc">Click an asset in the tree and preview it in a tab. Images, video and audio stay inside the same calm workspace as your code and terminal.</p>
+            </article>
+            <article class="card">
+              <h3 class="card-title">Real pty terminal</h3>
+              <p class="card-desc">Starts your login shell on a real pty with TERM=xterm-256color, colours, mouse support, bracketed paste and full-screen programs such as vim, htop or any cli agent.</p>
+            </article>
+            <article class="card">
+              <h3 class="card-title">Built for opencode</h3>
+              <p class="card-desc">Run opencode in the terminal and jump to any file in the explorer whenever you want. The editor opens above the agent session and the pty resizes with the panel.</p>
+            </article>
+            <article class="card">
+              <h3 class="card-title">Full-screen handoff</h3>
+              <p class="card-desc">When a terminal app switches to the alternate screen buffer, the editor steps aside and keys go straight to the pty until you need your files again.</p>
+            </article>
+            <article class="card">
+              <h3 class="card-title">Local and private</h3>
+              <p class="card-desc">No analytics, telemetry, accounts or network calls. Filesystem commands are limited to the canonicalized folder you opened, with symlink escape checks.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="workflow" aria-labelledby="workflow-title">
+        <div class="wrapper">
+          <header class="section-header">
+            <h2 id="workflow-title" class="section-title">My workflow inside neema</h2>
+            <p class="section-subtitle">Open a folder, keep the tree on the left, run your agent below, and move between files without leaving the keyboard.</p>
+          </header>
+          <div class="workflow-grid">
+            <article class="workflow-step">
+              <span class="step-number">01</span>
+              <h3>Open a folder</h3>
+              <p>Pick a folder with ⌘O or drop it into the window. neema remembers your recent folders and reopens the last one on launch.</p>
+            </article>
+            <article class="workflow-step">
+              <span class="step-number">02</span>
+              <h3>Edit files</h3>
+              <p>Click a file to open it in a tab. Keep several tabs open, preview assets, and save dirty files with ⌘S.</p>
+            </article>
+            <article class="workflow-step">
+              <span class="step-number">03</span>
+              <h3>Run opencode</h3>
+              <p>Use the integrated terminal to start opencode, claude code or any cli agent. The full-screen tui takes the workspace when it needs it.</p>
+            </article>
+            <article class="workflow-step">
+              <span class="step-number">04</span>
+              <h3>Jump back to code</h3>
+              <p>Click any file in the explorer while the agent is running and the editor reappears above the terminal, ready to read and edit.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="shortcuts" aria-labelledby="shortcuts-title">
+        <div class="wrapper">
+          <header class="section-header">
+            <h2 id="shortcuts-title" class="section-title">Shortcuts</h2>
+            <p class="section-subtitle">The small set of keys that keep the workbench out of your way.</p>
+          </header>
+          <div class="shortcuts-table-wrapper">
+            <table class="shortcuts-table">
+              <thead>
+                <tr>
+                  <th>Shortcut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><kbd>⌘O</kbd></td><td>Open folder</td></tr>
+                <tr><td><kbd>⌘⇧O</kbd></td><td>Reopen last folder</td></tr>
+                <tr><td><kbd>⌘S</kbd></td><td>Save active editor tab</td></tr>
+                <tr><td><kbd>⌘B</kbd></td><td>Toggle explorer sidebar</td></tr>
+                <tr><td><kbd>⌘J</kbd></td><td>Maximize or restore terminal panel</td></tr>
+                <tr><td><kbd>⌘F</kbd></td><td>Focus terminal</td></tr>
+                <tr><td><kbd>⌘K</kbd></td><td>Clear terminal viewport when not in a full-screen app</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="download" aria-labelledby="download-title">
+        <div class="wrapper">
+          <header class="section-header">
+            <h2 id="download-title" class="section-title">Download</h2>
+            <p class="section-subtitle">Install neema on your Mac and start working with your files and agents in under a minute.</p>
+          </header>
+          <div class="download-grid">
+            <article class="download-card">
+              <h3 class="download-title">macOS</h3>
+              <p class="download-copy">Universal build for Apple Silicon and Intel Macs. Requires macOS 11 or newer.</p>
+              <div class="download-buttons">
+                <a href="https://github.com/zuck30/neema/releases/latest" class="btn btn-primary btn-block" data-download="dmg" target="_blank" rel="noopener">Download .dmg</a>
+                <a href="https://github.com/zuck30/neema/releases/latest" class="btn btn-outline btn-block" data-download="app" target="_blank" rel="noopener">Download .app.tar.gz</a>
+              </div>
+              <p class="download-note">This build is not notarized yet. On first launch, right-click <code>neema.app</code> → Open, or run <code>xattr -dr com.apple.quarantine /Applications/neema.app</code>.</p>
+            </article>
+            <article class="download-card">
+              <h3 class="download-title">Build from source</h3>
+              <p class="download-copy">Requires rust stable with the <code>wasm32-unknown-unknown</code> target, Node.js 20+, npm and trunk 0.22+.</p>
+              <pre class="code-block"><code>git clone https://github.com/zuck30/neema.git
+cd neema
+npm install
+cargo install trunk --locked
+npx tauri build</code></pre>
+              <a href="https://github.com/zuck30/neema" class="btn btn-outline btn-block" target="_blank" rel="noopener">Source on GitHub</a>
+            </article>
+          </div>
+          <div class="release-banner">
+            <div>
+              <span class="release-label">Latest release</span>
+              <span class="release-value" data-release-version>Check GitHub releases</span>
+              <span class="release-date" data-release-date></span>
+            </div>
+            <a href="https://github.com/zuck30/neema/releases/latest" class="btn btn-outline" data-release-link target="_blank" rel="noopener">View release notes<span class="btn-arrow" aria-hidden="true"></span></a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer" role="contentinfo">
+      <div class="wrapper footer-top">
+        <div class="footer-col">
+          <h2 class="footer-heading">Quick links</h2>
+          <ul class="footer-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#workflow">Workflow</a></li>
+            <li><a href="#shortcuts">Shortcuts</a></li>
+            <li><a href="#download">Download</a></li>
+            <li><a href="https://github.com/zuck30/neema/releases" target="_blank" rel="noopener">Releases</a></li>
+            <li><a href="https://github.com/zuck30/neema" target="_blank" rel="noopener">GitHub</a></li>
+          </ul>
+        </div>
+        <div class="footer-col footer-col-right">
+          <h2 class="footer-heading">Connect</h2>
+          <div class="footer-social">
+            <a href="https://github.com/zuck30/neema" target="_blank" rel="noopener" aria-label="GitHub">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.55v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.53-1.33-1.29-1.69-1.29-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"></path></svg>
+            </a>
+            <a href="https://zuck30.github.io/zuck30/" target="_blank" rel="noopener" aria-label="shadrackovsky">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            </a>
+            <a href="https://opencode.ai" target="_blank" rel="noopener" aria-label="opencode">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="m8 9 3 3-3 3M13 15h3"></path></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-wordmark" aria-hidden="true">neema</div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 shadrackovsky &middot; neema is free and open source &middot; Hosted on GitHub Pages</p>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

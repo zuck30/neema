@@ -9,10 +9,12 @@
 </p>
 
 [![](https://img.shields.io/badge/github-zuck30%2Fneema-58a6ff?style=flat-square&labelColor=0d1117&logo=github&logoColor=58a6ff)](https://github.com/zuck30/neema)
+[![](https://img.shields.io/badge/website-zuck30.github.io%2Fneema-58a6ff?style=flat-square&labelColor=0d1117)](https://zuck30.github.io/neema/)
+[![](https://img.shields.io/badge/download-latest%20release-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema/releases/latest)
 [![](https://img.shields.io/badge/rust-frontend%20%2B%20backend-58a6ff?style=flat-square&labelColor=0d1117&logo=rust&logoColor=58a6ff)](https://www.rust-lang.org)
 [![](https://img.shields.io/badge/tauri-2-58a6ff?style=flat-square&labelColor=0d1117&logo=tauri&logoColor=58a6ff)](https://tauri.app)
 [![](https://img.shields.io/badge/leptos-0.8-58a6ff?style=flat-square&labelColor=0d1117)](https://leptos.dev)
-[![](https://img.shields.io/badge/platform-macos%20apple%20silicon-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema)
+[![](https://img.shields.io/badge/platform-macos%20universal-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema/releases/latest)
 
 # the goal was simple: a minimal workspace to see my file trees, edit code and run my cli agents, with files, editor and terminal as the whole interface.
 

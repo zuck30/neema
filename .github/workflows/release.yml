@@ -1,0 +1,67 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin,wasm32-unknown-unknown
+
+      - name: Cache cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install trunk
+        run: cargo install trunk --locked --version 0.22.2
+
+      - name: Build and publish release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "neema v__VERSION__"
+          releaseBody: |
+            # neema v__VERSION__
+
+            A minimal rust workbench for files, code and cli agents.
+
+            # download
+
+            - download the `.dmg` for macOS (universal, apple silicon and intel).
+            - extract `.app.tar.gz` if you prefer a raw application bundle.
+
+            # install
+
+            1. open the `.dmg` and drag `neema.app` into Applications.
+            2. this build is not notarized yet. on first launch right-click `neema.app` and choose Open, or run:
+               `xattr -dr com.apple.quarantine /Applications/neema.app`
+            3. open a folder and start opencode in the integrated terminal.
+          releaseDraft: false
+          includeUpdaterJson: false
+          prerelease: false
+          args: --target universal-apple-darwin
