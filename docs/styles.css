@@ -324,6 +324,7 @@ code {
 }
 
 .hero-badge.btn {
+  font-family: "Oxanium", var(--font-sans);
   cursor: default;
 }
 
