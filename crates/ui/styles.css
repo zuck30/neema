@@ -1854,3 +1854,68 @@ body.resizing-h {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Layout refinement overrides */
+
+.activitybar {
+  width: 48px;
+  padding: 6px 2px;
+  gap: 8px;
+  border: none;
+  border-right: 1px solid #ffffff14;
+  border-radius: 0;
+  margin-right: 0;
+  overflow: visible;
+}
+
+.activity-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+
+.activity-btn:hover:not(:disabled),
+.activity-btn.active {
+  background: #ffffff0d;
+}
+
+.activity-btn.active::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: #facc15;
+}
+
+.tree-row {
+  height: 24px;
+  line-height: 24px;
+}
+
+.tab {
+  color: rgba(212, 212, 212, 0.6);
+}
+
+.tab.active {
+  background: #ffffff0f;
+  border-top-color: transparent;
+  border-bottom: 2px solid #facc15;
+  color: #ffffff;
+}
+
+.breadcrumbs {
+  border-bottom: 1px solid #ffffff14;
+}
+
+.status-item + .status-item {
+  box-shadow: inset 1px 0 0 #ffffff14;
+}
+
+@media (max-width: 1100px) {
+  .status-optional {
+    display: none;
+  }
+}

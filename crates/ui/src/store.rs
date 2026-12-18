@@ -540,6 +540,7 @@ impl AppStore {
             self.ignored_session.set(Some(payload.session_id));
             self.session_id.set(None);
             self.shell_status.set(ShellStatus::Exited(payload.code));
+            crate::bridge::close_window();
         }
     }
 

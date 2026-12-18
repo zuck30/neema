@@ -28,6 +28,9 @@ extern "C" {
     #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = focusTerminal)]
     pub fn focus_terminal();
 
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = closeWindow)]
+    pub fn close_window();
+
     #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = assetUrl)]
     pub fn asset_url(path: &str) -> String;
 

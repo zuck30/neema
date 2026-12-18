@@ -34,6 +34,15 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 .ok()
                 .map(|dir| dir.join("state.json"));
             app.manage(AppState::new(config_path));
+            let h = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(1800));
+                if let Some(w) = h.get_webview_window("main") {
+                    let _ = w.eval("document.title = JSON.stringify({href: location.href, ready: document.readyState, body: (document.body&&document.body.innerHTML||'').slice(0,100), neema: !!window.__neema});");
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    tracing::info!(title=?w.title(), "eval title");
+                }
+            });
             Ok(())
         })
         .on_window_event(|window, event| {

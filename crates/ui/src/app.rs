@@ -108,7 +108,7 @@ fn handle_shortcut(store: AppStore, event: &web_sys::KeyboardEvent) {
                 store.pick_folder_flow();
             }
         }
-    } else if key == "f" && !shift {
+    } else if code == "Backquote" || key == "`" {
         event.prevent_default();
         if !event.repeat() {
             store.focus_terminal_shortcut();

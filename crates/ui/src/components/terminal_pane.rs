@@ -93,25 +93,6 @@ pub fn TerminalPane() -> impl IntoView {
             <div class="terminal-body">
                 <div class="terminal-surface" node_ref=terminal_ref></div>
                 {move || match store.shell_status.get() {
-                    ShellStatus::Exited(code) => {
-                        let detail = match code {
-                            Some(code) => format!("Shell exited with code {code}"),
-                            None => "Shell exited".into(),
-                        };
-                        Some(
-                            view! {
-                                <div class="terminal-overlay">
-                                    <div class="overlay-card">
-                                        <p>{detail}</p>
-                                        <button class="btn primary" on:click=move |_| store.restart_shell()>
-                                            "Restart Shell"
-                                        </button>
-                                    </div>
-                                </div>
-                            }
-                            .into_any(),
-                        )
-                    }
                     ShellStatus::Failed(message) => Some(
                         view! {
                             <div class="terminal-overlay">

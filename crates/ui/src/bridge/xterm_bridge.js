@@ -3,6 +3,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 const NEEMA_THEME = {
   background: '#000000',
@@ -177,6 +178,12 @@ function pasteText(text) {
   if (term && typeof text === 'string') term.paste(text);
 }
 
+function closeWindow() {
+  getCurrentWindow()
+    .close()
+    .catch(() => {});
+}
+
 function assetUrl(path) {
   return convertFileSrc(path, 'neemaasset');
 }
@@ -199,6 +206,7 @@ window.__neema = {
   resetTerminal,
   focusTerminal,
   pasteText,
+  closeWindow,
   assetUrl,
   terminalSize,
   isAlternate,
