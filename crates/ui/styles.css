@@ -3128,3 +3128,33 @@ textarea:focus-visible,
   min-width: 132px;
   padding: 0 8px 0 12px;
 }
+
+/* Minimal file tabs: text with a single active underline */
+
+.tabs-scroll {
+  gap: 0;
+  padding: 0 4px;
+}
+
+.tab {
+  min-width: 0;
+  max-width: 220px;
+  padding: 0 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.tab:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.tab.active {
+  border-top-color: transparent;
+  border-bottom: 2px solid var(--focus-ring);
+  background: transparent;
+  color: var(--text);
+}
