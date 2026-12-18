@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::layout::{LayoutState, RegionId};
+use crate::layout::{LayoutState, RegionId, SettingsTab};
 use crate::store::AppStore;
 
 use super::region_header::RegionHeader;
@@ -30,6 +30,15 @@ pub fn ActivityBar() -> impl IntoView {
                 aria-label="focus terminal"
             >
                 <img class="flaticon" src="/flaticon-terminal.png" alt="" />
+            </button>
+            <button
+                class="activity-btn"
+                class:active=move || layout.settings_open.get()
+                on:click=move |_| layout.open_settings(SettingsTab::Appearance)
+                title="Preferences (⌘,)"
+                aria-label="open preferences"
+            >
+                <img class="flaticon" src="/flaticon-preferences.png" alt="" />
             </button>
         </nav>
     }
