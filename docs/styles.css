@@ -212,17 +212,51 @@ code {
 
 .theme-toggle,
 .github-link {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--border);
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--dual-edge-outer);
   border-radius: var(--radius-md);
+  outline: 1px solid var(--dual-edge-inner);
+  outline-offset: -4px;
   background: var(--bg-elevated);
   color: var(--text-secondary);
   cursor: pointer;
   transition: all var(--transition);
+}
+
+.theme-toggle::after,
+.github-link::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  opacity: 0.75;
+  background-size: 220% 220%;
+  background-image: linear-gradient(
+    120deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.9) 25%,
+    rgba(181, 166, 66, 0.95) 45%,
+    rgba(255, 255, 255, 0.2) 65%,
+    rgba(181, 166, 66, 0.95) 85%,
+    rgba(255, 255, 255, 0.45) 100%
+  );
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+  animation: liquid-edge-flow 9s ease-in-out infinite;
+  transition: opacity 0.2s ease;
 }
 
 .theme-toggle:hover,
@@ -230,12 +264,25 @@ code {
   border-color: var(--accent);
   background: var(--bg-card);
   color: var(--accent);
+  box-shadow: 0 8px 26px rgba(181, 166, 66, 0.42);
+}
+
+.theme-toggle:hover::after,
+.github-link:hover::after {
+  opacity: 1;
+}
+
+.theme-toggle:focus-visible,
+.github-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--dual-edge-inner);
 }
 
 .theme-toggle svg,
 .github-link svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .nav-toggle {
