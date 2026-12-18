@@ -50,7 +50,7 @@
     });
   }
 
-  const releaseApi = 'https://api.github.com/repos/zuck30/neema/releases/latest';
+  const releasesApi = 'https://api.github.com/repos/zuck30/neema/releases?per_page=100';
   const releaseUrl = 'https://github.com/zuck30/neema/releases/latest';
 
   function setDownloadLinks(release) {
@@ -58,12 +58,20 @@
     const assets = release.assets;
     const dmg =
       assets.find(function (asset) {
-        return /universal.*\.dmg$/i.test(asset.name) || /\.dmg$/i.test(asset.name);
-      }) || null;
+        return /universal.*\.dmg$/i.test(asset.name);
+      }) ||
+      assets.find(function (asset) {
+        return /\.dmg$/i.test(asset.name);
+      }) ||
+      null;
     const appTar =
       assets.find(function (asset) {
-        return /universal.*\.app\.tar\.gz$/i.test(asset.name) || /\.app\.tar\.gz$/i.test(asset.name);
-      }) || null;
+        return /universal.*\.app\.tar\.gz$/i.test(asset.name);
+      }) ||
+      assets.find(function (asset) {
+        return /\.app\.tar\.gz$/i.test(asset.name);
+      }) ||
+      null;
 
     document.querySelectorAll('[data-download="dmg"]').forEach(function (link) {
       if (dmg) {
@@ -109,18 +117,45 @@
     }
   }
 
-  fetch(releaseApi, { headers: { Accept: 'application/vnd.github+json' } })
+  function setDownloadCount(releases) {
+    const total = (releases || []).reduce(function (sum, release) {
+      if (release.draft || !Array.isArray(release.assets)) return sum;
+      return (
+        sum +
+        release.assets.reduce(function (assetSum, asset) {
+          return assetSum + (Number(asset.download_count) || 0);
+        }, 0)
+      );
+    }, 0);
+    const label = total.toLocaleString() + (total === 1 ? ' download' : ' downloads');
+    document.querySelectorAll('[data-download-count]').forEach(function (node) {
+      node.textContent = label;
+    });
+  }
+
+  fetch(releasesApi, { headers: { Accept: 'application/vnd.github+json' } })
     .then(function (response) {
       if (!response.ok) throw new Error('release fetch failed');
       return response.json();
     })
-    .then(function (release) {
-      setDownloadLinks(release);
-      setReleaseMeta(release);
+    .then(function (releases) {
+      const published = Array.isArray(releases)
+        ? releases.filter(function (release) {
+            return !release.draft;
+          })
+        : [];
+      const latest = published[0];
+      if (!latest) throw new Error('no releases found');
+      setDownloadLinks(latest);
+      setReleaseMeta(latest);
+      setDownloadCount(releases);
     })
     .catch(function () {
       document.querySelectorAll('[data-release-version]').forEach(function (node) {
         node.textContent = 'View latest release';
+      });
+      document.querySelectorAll('[data-download-count]').forEach(function (node) {
+        node.textContent = 'Downloads unavailable';
       });
     });
 })();
