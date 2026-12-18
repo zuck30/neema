@@ -1,14 +1,19 @@
 use leptos::prelude::*;
 
+use crate::layout::{LayoutState, RegionId};
 use crate::store::AppStore;
 use crate::syntax::Language;
+
+use super::region_header::RegionHeader;
 
 #[component]
 pub fn StatusBar() -> impl IntoView {
     let store = expect_context::<AppStore>();
+    let layout = expect_context::<LayoutState>();
 
     view! {
         <footer class="statusbar">
+            <RegionHeader region=RegionId::StatusBar label="Status Bar" class="status-grip" />
             <div class="status-left">
                 {move || {
                     let folder = store.folder.get()?;
@@ -27,11 +32,11 @@ pub fn StatusBar() -> impl IntoView {
                     )
                 }}
                 {move || {
-                    (!store.sidebar_visible.get()).then(|| {
+                    (!layout.visible(RegionId::Explorer)).then(|| {
                         view! {
                             <button
                                 class="status-item status-button"
-                                on:click=move |_| store.toggle_sidebar()
+                                on:click=move |_| layout.toggle_region(RegionId::Explorer)
                                 title="Show Explorer"
                             >
                                 "Explorer"

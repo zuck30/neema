@@ -2,14 +2,17 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
 use crate::bridge;
+use crate::layout::{LayoutState, RegionId};
 use crate::store::{AppStore, AssetKind, EditorTab};
 use crate::syntax::Language;
 
 use super::icons::{ChevronRight, CloseIcon, ErrorIcon, FileIcon, SaveIcon};
+use super::region_header::RegionHeader;
 
 #[component]
 pub fn EditorPane() -> impl IntoView {
     let store = expect_context::<AppStore>();
+    let _layout = expect_context::<LayoutState>();
     let editor = store.editor;
 
     let is_empty = Memo::new(move |_| editor.tabs.with(Vec::is_empty));
@@ -31,6 +34,7 @@ pub fn EditorPane() -> impl IntoView {
                 (!is_empty.get()).then(|| {
                     view! {
                         <div class="tabs-bar">
+                            <RegionHeader region=RegionId::Editor label="Editor" class="editor-grip" />
                             <div class="tabs-scroll" role="tablist">
                                 {move || {
                                     editor

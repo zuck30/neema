@@ -1,16 +1,20 @@
 use leptos::prelude::*;
 
+use crate::layout::{RegionId, LayoutState};
 use crate::store::AppStore;
 
 use super::icons::{FolderIcon, HistoryIcon, OpenFolderIcon};
+use super::region_header::RegionHeader;
 
 #[component]
 pub fn TitleBar() -> impl IntoView {
     let store = expect_context::<AppStore>();
+    let _layout = expect_context::<LayoutState>();
 
     view! {
         <header class="titlebar" data-tauri-drag-region="">
             <div class="titlebar-left" data-tauri-drag-region="">
+                <RegionHeader region=RegionId::TitleBar label="Title Bar" class="titlebar-grip" />
                 <img class="titlebar-logo" src="/app-icon.png" alt="" data-tauri-drag-region="" />
                 <button
                     class="icon-btn"

@@ -1031,8 +1031,10 @@ impl WorkbenchLayout {
     }
 
     pub fn focus_profile() -> Self {
-        let mut layout = Self::default();
-        layout.active_profile = "Focus".into();
+        let mut layout = Self {
+            active_profile: "Focus".into(),
+            ..Self::default()
+        };
         layout.region_mut(RegionId::Explorer).visible = false;
         layout.region_mut(RegionId::BottomPanel).rect.height = 200.0;
         layout.region_mut(RegionId::BottomPanel).rect.y = 548.0;
@@ -1040,8 +1042,10 @@ impl WorkbenchLayout {
     }
 
     pub fn wide_profile() -> Self {
-        let mut layout = Self::default();
-        layout.active_profile = "Wide".into();
+        let mut layout = Self {
+            active_profile: "Wide".into(),
+            ..Self::default()
+        };
         layout.region_mut(RegionId::Explorer).rect.width = 420.0;
         layout.region_mut(RegionId::BottomPanel).rect.height = 220.0;
         layout
@@ -1315,6 +1319,7 @@ pub struct DragRegionState {
     pub source_rect: Rect,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn resize_floating_rect(
     start: Rect,
     edge: ResizeEdge,
@@ -2172,6 +2177,7 @@ impl LayoutState {
             let _ = element.blur();
         }
         crate::bridge::blur_terminal();
+        crate::bridge::set_terminal_input_enabled(false);
         self.drag.set(Some(DragRegionState {
             region,
             grab_x: client_x - config.rect.x,
@@ -2202,15 +2208,18 @@ impl LayoutState {
     pub fn cancel_region_drag(self) {
         self.drag.set(None);
         set_body_drag_class(false);
+        crate::bridge::set_terminal_input_enabled(true);
     }
 
     pub fn finish_region_drag(self) {
         let Some(state) = self.drag.get_untracked() else {
             set_body_drag_class(false);
+            crate::bridge::set_terminal_input_enabled(true);
             return;
         };
         self.drag.set(None);
         set_body_drag_class(false);
+        crate::bridge::set_terminal_input_enabled(true);
         match state.target {
             Some(DropTarget::Left) => self.set_region_dock(state.region, DockSide::Left),
             Some(DropTarget::Right) => self.set_region_dock(state.region, DockSide::Right),
@@ -2283,7 +2292,7 @@ impl LayoutState {
     }
 
     pub fn list_profiles(self) -> Vec<String> {
-        self.profiles.with(|profiles| list_profiles_with(profiles))
+        self.profiles.with(list_profiles_with)
     }
 
     pub fn save_profile(self, name: &str) -> Result<(), String> {
@@ -2372,10 +2381,12 @@ impl LayoutState {
         let theme = self.layout.with_untracked(|layout| layout.theme.clone());
         let theme_name = self.layout.with_untracked(|layout| layout.theme_name.clone());
         let active = self.layout.with_untracked(|layout| layout.active_profile.clone());
-        let mut next = WorkbenchLayout::default();
-        next.theme = theme;
-        next.theme_name = theme_name;
-        next.active_profile = active;
+        let next = WorkbenchLayout {
+            theme,
+            theme_name,
+            active_profile: active,
+            ..WorkbenchLayout::default()
+        };
         self.layout.set(next);
         self.reclamp_for_viewport();
         self.announce("Layout reset");

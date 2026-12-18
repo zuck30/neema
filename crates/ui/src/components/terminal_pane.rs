@@ -3,8 +3,10 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 
 use crate::bridge;
-use crate::layout::LayoutState;
+use crate::layout::{LayoutState, RegionId};
 use crate::store::{AppStore, ShellStatus};
+
+use super::region_header::RegionHeader;
 
 #[component]
 pub fn TerminalPane() -> impl IntoView {
@@ -58,7 +60,7 @@ pub fn TerminalPane() -> impl IntoView {
         >
             <header class="panel-header">
                 <div class="panel-tabs">
-                    <span class="panel-tab">"Terminal"</span>
+                    <RegionHeader region=RegionId::BottomPanel label="Terminal" class="panel-tab" />
                 </div>
                 <div class="panel-actions">
                     <button

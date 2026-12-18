@@ -1,17 +1,22 @@
 use leptos::prelude::*;
 
+use crate::layout::{LayoutState, RegionId};
 use crate::store::AppStore;
+
+use super::region_header::RegionHeader;
 
 #[component]
 pub fn ActivityBar() -> impl IntoView {
     let store = expect_context::<AppStore>();
+    let layout = expect_context::<LayoutState>();
 
     view! {
         <nav class="activitybar" aria-label="primary">
+            <RegionHeader region=RegionId::ActivityBar label="Activity Bar" class="activity-grip" />
             <button
                 class="activity-btn"
-                class:active=move || store.sidebar_visible.get()
-                on:click=move |_| store.toggle_sidebar()
+                class:active=move || layout.visible(RegionId::Explorer)
+                on:click=move |_| layout.toggle_sidebar()
                 title="Explorer"
                 aria-label="toggle explorer"
             >
