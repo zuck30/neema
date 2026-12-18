@@ -3,7 +3,7 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 
 use crate::bridge;
-use crate::layout::{LayoutState, RegionId};
+use crate::layout::{LayoutState, RegionId, SettingsTab};
 use crate::store::{AppStore, ShellStatus};
 
 use super::region_header::RegionHeader;
@@ -89,6 +89,14 @@ pub fn TerminalPane() -> impl IntoView {
                             src="/flaticon-up-arrow.png"
                             alt=""
                         />
+                    </button>
+                    <button
+                        class="icon-btn small"
+                        on:click=move |_| layout.open_settings(SettingsTab::Appearance)
+                        title="Preferences (⌘,)"
+                        aria-label="open preferences"
+                    >
+                        <img class="flaticon" src="/flaticon-preferences.png" alt="" />
                     </button>
                 </div>
             </header>

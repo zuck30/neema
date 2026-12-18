@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::layout::{LayoutState, RegionId};
+use crate::layout::{LayoutState, RegionId, SettingsTab};
 use crate::store::{AppStore, NewEntryKind};
 use crate::tree_state::{Row, RowKind, TreeStore, TREE_INDENT_PX};
 
@@ -66,6 +66,14 @@ pub fn FileTree() -> impl IntoView {
                         aria-label="refresh files"
                     >
                         <img class="flaticon" src="/flaticon-retry.png" alt="" />
+                    </button>
+                    <button
+                        class="icon-btn small"
+                        on:click=move |_| layout.open_settings(SettingsTab::Appearance)
+                        title="Preferences (⌘,)"
+                        aria-label="open preferences"
+                    >
+                        <img class="flaticon" src="/flaticon-preferences.png" alt="" />
                     </button>
                 </div>
             </div>
