@@ -24,9 +24,6 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .register_uri_scheme_protocol(assets::SCHEME, |context, request| {
-            assets::serve(context.app_handle(), &request)
-        })
         .setup(|app| {
             let config_path = app
                 .path()

@@ -185,7 +185,7 @@ function closeWindow() {
 }
 
 function assetUrl(path) {
-  return convertFileSrc(path, 'neemaasset');
+  return convertFileSrc(path, 'neema-asset');
 }
 
 function terminalSize() {

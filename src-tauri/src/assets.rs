@@ -11,7 +11,7 @@ use crate::paths::resolve_existing_in_root;
 use crate::state::AppState;
 
 /// Custom protocol used by the webview to load previewable assets.
-pub const SCHEME: &str = "neemaasset";
+pub const SCHEME: &str = "neema-asset";
 
 /// Maximum bytes returned for one request.
 const MAX_RESPONSE_BYTES: u64 = 64 * 1024 * 1024;
