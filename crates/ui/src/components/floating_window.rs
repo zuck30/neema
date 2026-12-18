@@ -130,16 +130,8 @@ pub fn FloatingWindow(region: RegionId) -> impl IntoView {
             "floating-resize s",
             "Resize window bottom",
         ),
-        (
-            ResizeEdge::East,
-            "floating-resize e",
-            "Resize window right",
-        ),
-        (
-            ResizeEdge::West,
-            "floating-resize w",
-            "Resize window left",
-        ),
+        (ResizeEdge::East, "floating-resize e", "Resize window right"),
+        (ResizeEdge::West, "floating-resize w", "Resize window left"),
         (
             ResizeEdge::NorthWest,
             "floating-resize nw",

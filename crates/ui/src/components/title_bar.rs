@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::layout::{RegionId, LayoutState};
+use crate::layout::{LayoutState, RegionId};
 use crate::store::AppStore;
 
 use super::icons::{FolderIcon, HistoryIcon, OpenFolderIcon};

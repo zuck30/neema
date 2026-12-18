@@ -13,9 +13,7 @@ use crate::components::terminal_pane::TerminalPane;
 use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
 use crate::components::welcome::WelcomeScreen;
-use crate::layout::{
-    DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP,
-};
+use crate::layout::{DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP};
 use crate::store::AppStore;
 
 fn maximized_class(region: RegionId) -> &'static str {
@@ -250,16 +248,12 @@ fn active_floating_region(layout: LayoutState) -> Option<RegionId> {
             return Some(region);
         }
     }
-    layout
-        .layout
-        .with_untracked(|current| {
-            RegionId::ALL
-                .into_iter()
-                .find(|region| {
-                    let config = current.region(*region);
-                    config.visible && config.floating
-                })
+    layout.layout.with_untracked(|current| {
+        RegionId::ALL.into_iter().find(|region| {
+            let config = current.region(*region);
+            config.visible && config.floating
         })
+    })
 }
 
 fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::KeyboardEvent) {

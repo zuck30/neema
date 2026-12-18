@@ -69,11 +69,23 @@ const SHORTCUTS: &[(&str, &str, &str)] = &[
     ("⌘J", "Maximize or restore terminal panel", ""),
     ("⌘K", "Clear terminal viewport", ""),
     ("⌘`", "Focus terminal", ""),
-    ("⌘⇧B", "Toggle activity bar", "⌘B remains explorer; separate action."),
-    ("⌘⇧S", "Toggle status bar", "Save As is not bound; ⌘S still saves."),
+    (
+        "⌘⇧B",
+        "Toggle activity bar",
+        "⌘B remains explorer; separate action.",
+    ),
+    (
+        "⌘⇧S",
+        "Toggle status bar",
+        "Save As is not bound; ⌘S still saves.",
+    ),
     ("⌘⇧T", "Toggle title bar", ""),
     ("⌘,", "Open settings", ""),
-    ("⌘⇧P", "Open command palette", "Overrides system print dialog in the workbench."),
+    (
+        "⌘⇧P",
+        "Open command palette",
+        "Overrides system print dialog in the workbench.",
+    ),
     ("⌘⇧D", "Dock active floating region back", ""),
     (
         "⌘⇧←/→",
@@ -85,14 +97,23 @@ const SHORTCUTS: &[(&str, &str, &str)] = &[
         "Resize active floating window by 16px",
         "Only active when a floating region is selected.",
     ),
-    ("Esc", "Cancel drag, close palette/settings or floating region", ""),
+    (
+        "Esc",
+        "Cancel drag, close palette/settings or floating region",
+        "",
+    ),
 ];
 
 fn theme_color_get(tokens: &ThemeTokens, key: &str) -> String {
     let pointer = format!("/{}", key.replace('.', "/"));
     serde_json::to_value(tokens)
         .ok()
-        .and_then(|value| value.pointer(&pointer).and_then(|v| v.as_str()).map(str::to_owned))
+        .and_then(|value| {
+            value
+                .pointer(&pointer)
+                .and_then(|v| v.as_str())
+                .map(str::to_owned)
+        })
         .unwrap_or_else(|| "#000000".into())
 }
 
@@ -122,7 +143,11 @@ fn copy_text(text: String) {
 }
 
 fn parse_number(value: &str) -> Option<f64> {
-    value.trim().parse::<f64>().ok().filter(|value| value.is_finite())
+    value
+        .trim()
+        .parse::<f64>()
+        .ok()
+        .filter(|value| value.is_finite())
 }
 
 fn update_token_color(layout: LayoutState, key: String, value: String) {
@@ -955,4 +980,3 @@ pub fn SettingsPanel() -> impl IntoView {
         </Show>
     }
 }
-

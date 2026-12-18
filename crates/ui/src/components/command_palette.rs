@@ -77,10 +77,7 @@ fn execute_action(layout: LayoutState, action: PaletteAction) {
         }
         PaletteAction::LoadProfile => {
             if let Some(window) = web_sys::window() {
-                let hint = format!(
-                    "Profile to load ({})",
-                    layout.list_profiles().join(", ")
-                );
+                let hint = format!("Profile to load ({})", layout.list_profiles().join(", "));
                 match window.prompt_with_message(&hint) {
                     Ok(Some(name)) if !name.trim().is_empty() => {
                         if let Err(error) = layout.load_profile(name.trim()) {

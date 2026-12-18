@@ -1,49 +1,80 @@
 # layout
 
-# shell grid
+neema now uses a plasma-style workbench layout model. the fixed flex shell is still the default, but every region is described by `WorkbenchLayout` in `crates/ui/src/layout.rs` and can be moved, resized, hidden, floated or re-docked.
 
-the app shell is a vertical flex column with a fixed title bar, a flexible workbench row, and a fixed status bar.
+# regions
 
-| region | size | resizable |
+`RegionId` = `title_bar | activity_bar | explorer | editor | bottom_panel | status_bar`
+
+`RegionConfig` fields:
+
+| field | type | meaning |
 | --- | --- | --- |
-| title bar | 38px | no |
-| activity bar | 48px wide | no |
-| explorer sidebar | default 260px, min 180px, max 480px | yes |
-| vertical handle | 8px gutter | drag target |
-| main column | flex 1 | fills remaining width |
-| editor pane | flex 1 | fills remaining height |
-| horizontal handle | 8px gutter | drag target |
-| bottom panel | default 280px, min 120px, max viewport_height * 0.7 | yes |
-| status bar | 22px | no |
+| `visible` | bool | hidden regions leave no gap and keep their last size |
+| `floating` | bool | rendered in the fixed floating portal layer |
+| `dock` | `left \| right \| bottom \| float` | current dock side |
+| `rect` | `{ x, y, width, height }` | logical px rect |
+| `min_size` | `{ width, height }` | minimum logical size |
+| `max_size` | optional `{ width, height }` | optional maximum logical size |
+| `z` | i32 | floating window stacking order |
 
-the activity bar and status bar stay fixed. explorer width is applied inline on `.sidebar`; panel height is applied inline on `.terminal-pane`. sized regions use `flex: none`; the editor fills the remaining space. hiding the explorer hides the vertical handle; hiding or maximizing the panel hides the horizontal handle.
+defaults reproduce the original workbench: title bar 38px, activity bar 48px, explorer 260px, bottom panel 280px, status bar 22px. sizes are clamped on load, on change and on window resize. explorer width stays in 180..480px and the bottom panel height stays at or below 70% of the viewport height.
 
-# resize handles
+# global settings
 
-- `crates/ui/src/components/resize_handle.rs` defines `VerticalHandle` and `HorizontalHandle`.
-- both handles are focusable separators with arrow key, home, end, and double click reset support.
-- pointer drag uses pointer capture and updates the matching layout signal with clamping.
-- hover and drag show a 2px `#facc15` accent at 40% opacity with a 150ms transition.
-- body classes `resizing-v` and `resizing-h` lock the cursor and text selection during a drag.
+`LayoutGlobal`: `density` (`compact | normal | comfortable`), `corner_radius` (0..16), `panel_gap` (0..24), `border_opacity` (0..1), `font_family`, `font_size` (9..24), `icon_size` (10..48), `ui_scale` (0.5..2.0).
 
-# visual system
+density sets row height (22 / 24 / 28), tab height, status height and padding. default corner radius is 0 to keep the flat workbench look.
 
-- surfaces are pure black with 1px `#ffffff14` region borders.
-- the UI font is Oxanium; code and terminal stay monospace.
-- the active accent is `#facc15`, used for the activity bar indicator, active tab underline, resize highlight, and terminal cursor.
-- transitions are 120ms or shorter and respect `prefers-reduced-motion`.
+# persistence and migration
 
-# layout state and persistence
+- layout storage key: `neema.workbench.v2`
+- profiles storage key: `neema.profiles.v1`
+- layout writes are debounced by 150ms.
+- startup parses, validates and clamps the stored layout.
+- parse/shape errors and non-finite values (`NaN`, `Infinity`) fall back to defaults.
+- old `neema.layout.v1` (`{"sidebar_width":260,"panel_height":280}`) is read once when no v2 layout exists and migrated into the v2 region rects.
+- `active_profile` and `theme_name` are stored inside the layout object.
 
-- `crates/ui/src/layout.rs` owns `LayoutState`.
-- storage key: `neema.layout.v1`.
-- persisted shape: `{"sidebar_width":260.0,"panel_height":280.0}`.
-- values are clamped on load, on change, and on window resize.
-- writes are debounced by 150ms.
-- invalid JSON, non-finite numbers, and out-of-range values fall back to defaults.
+# layout profiles
 
-# responsive rules
+built-ins: `Default`, `Focus`, `Wide`. user profiles are stored in `neema.profiles.v1` as `{ "version": 1, "profiles": { name: WorkbenchLayout } }`.
 
-- below 1100px width optional status bar items are hidden.
-- below 820px the command center path is hidden.
-- `prefers-reduced-motion` disables animations and transitions.
+API on `LayoutState`: `list_profiles()`, `save_profile(name)`, `load_profile(name)`, `delete_profile(name)`, `export_profile(name)`, `import_profile(json)`. profile exports use `{ "version": 1, "name": "...", "layout": WorkbenchLayout }` and reject malformed or unknown-key JSON.
+
+# move, dock, float, hide
+
+- every region header has a 6-dot drag grip (`components/region_header.rs`). dragging shows a translucent ghost and left / right / bottom / float drop zones. dropping re-docks or floats the region; `Esc` cancels.
+- double-clicking a region header toggles maximize/restore; the bottom panel header uses the same maximize signal as `⌘J`.
+- floating windows (`components/floating_window.rs`) are in-webview portal panels with title bar, grip, close, dock-back button, 8 resize handles, viewport clamping and 8px edge snapping. active floating window shortcuts: `⌘⇧←/→` move by 16px, `⌘⇧↑/↓` resize by 16px, `⌘⇧D` re-docks, `Esc` closes.
+- resize handles (`components/resize_handle.rs`) use pointer capture, 4px hit area, 1px center line, 2px focus-ring highlight at 40% opacity, arrow keys (8px), Home/End, `aria-valuenow` and double-click reset. resizing triggers a debounced 100ms terminal fit and updates the pty size.
+- drag gestures blur the terminal, disable xterm stdin and lock text selection; `Esc` restores.
+
+# shortcuts
+
+| shortcut | action |
+| --- | --- |
+| `⌘O` / `⌘⇧O` | open folder / reopen last folder |
+| `⌘S` | save active editor tab |
+| `⌘B` | toggle explorer |
+| `⌘J` | maximize or restore bottom panel |
+| `⌘K` / `⌘\`` | clear / focus terminal |
+| `⌘⇧B` | toggle activity bar |
+| `⌘⇧S` | toggle status bar |
+| `⌘⇧T` | toggle title bar |
+| `⌘,` | open settings |
+| `⌘⇧P` | command palette |
+| `⌘⇧D` | dock active floating region back |
+| `⌘⇧←/→` | move active floating window 16px |
+| `⌘⇧↑/↓` | resize active floating window 16px |
+| `Esc` | cancel drag / close palette, settings or floating region |
+
+shortcuts that could conflict with full-screen terminal apps still skip while the alternate screen buffer is active.
+
+# command palette
+
+`⌘⇧P` opens the palette with entries for opening settings, resetting layout, saving/loading a layout profile, showing/hiding each region and switching built-in themes.
+
+# settings overlay
+
+`⌘,` opens a focus-trapped settings dialog with Appearance, Layout, Regions, Profiles, Shortcuts and Advanced tabs. changes preview live; Cancel restores the snapshot taken when settings opened; Apply persists.

@@ -503,7 +503,10 @@ impl ThemeTokens {
                 ui_font: self.typography.ui_font.clone(),
                 mono_font: self.typography.mono_font.clone(),
                 ui_size: self.typography.ui_size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE),
-                mono_size: self.typography.mono_size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE),
+                mono_size: self
+                    .typography
+                    .mono_size
+                    .clamp(MIN_FONT_SIZE, MAX_FONT_SIZE),
                 line_height: self.typography.line_height.clamp(1.0, 2.5),
             },
         })
@@ -512,17 +515,29 @@ impl ThemeTokens {
     pub fn color_fields(&self) -> Vec<(String, &str)> {
         let mut fields = vec![
             ("surfaces.bg".into(), self.surfaces.bg.as_str()),
-            ("surfaces.bg_elevated".into(), self.surfaces.bg_elevated.as_str()),
-            ("surfaces.bg_overlay".into(), self.surfaces.bg_overlay.as_str()),
+            (
+                "surfaces.bg_elevated".into(),
+                self.surfaces.bg_elevated.as_str(),
+            ),
+            (
+                "surfaces.bg_overlay".into(),
+                self.surfaces.bg_overlay.as_str(),
+            ),
             ("surfaces.bg_hover".into(), self.surfaces.bg_hover.as_str()),
-            ("surfaces.bg_active".into(), self.surfaces.bg_active.as_str()),
+            (
+                "surfaces.bg_active".into(),
+                self.surfaces.bg_active.as_str(),
+            ),
             ("surfaces.bg_input".into(), self.surfaces.bg_input.as_str()),
             ("borders.border".into(), self.borders.border.as_str()),
             (
                 "borders.border_strong".into(),
                 self.borders.border_strong.as_str(),
             ),
-            ("borders.focus_ring".into(), self.borders.focus_ring.as_str()),
+            (
+                "borders.focus_ring".into(),
+                self.borders.focus_ring.as_str(),
+            ),
             ("text.text".into(), self.text.text.as_str()),
             ("text.text_muted".into(), self.text.text_muted.as_str()),
             (
@@ -535,7 +550,10 @@ impl ThemeTokens {
                 "accent.accent_hover".into(),
                 self.accent.accent_hover.as_str(),
             ),
-            ("accent.accent_soft".into(), self.accent.accent_soft.as_str()),
+            (
+                "accent.accent_soft".into(),
+                self.accent.accent_soft.as_str(),
+            ),
             ("semantic.success".into(), self.semantic.success.as_str()),
             ("semantic.warning".into(), self.semantic.warning.as_str()),
             ("semantic.error".into(), self.semantic.error.as_str()),
@@ -816,9 +834,7 @@ impl Default for ThemeTokens {
 pub fn is_valid_color(value: &str) -> bool {
     let bytes = value.as_bytes();
     match bytes.len() {
-        4 | 7 | 9 => {
-            bytes[0] == b'#' && bytes[1..].iter().all(|byte| byte.is_ascii_hexdigit())
-        }
+        4 | 7 | 9 => bytes[0] == b'#' && bytes[1..].iter().all(|byte| byte.is_ascii_hexdigit()),
         _ => false,
     }
 }
@@ -925,7 +941,9 @@ pub fn clamp_region_rect(
         .min(viewport_height);
 
     let mut width = safe_rect.width.clamp(min_width.min(max_width), max_width);
-    let mut height = safe_rect.height.clamp(min_height.min(max_height), max_height);
+    let mut height = safe_rect
+        .height
+        .clamp(min_height.min(max_height), max_height);
 
     match region {
         RegionId::Explorer => {
@@ -1123,10 +1141,7 @@ pub fn serialize_workbench_layout(layout: &WorkbenchLayout) -> Result<String, St
 
 pub fn parse_workbench_layout(input: &str) -> Result<WorkbenchLayout, String> {
     let layout: WorkbenchLayout = serde_json::from_str(input).map_err(|error| error.to_string())?;
-    layout.clamped(
-        FALLBACK_VIEWPORT_WIDTH,
-        FALLBACK_VIEWPORT_HEIGHT,
-    )
+    layout.clamped(FALLBACK_VIEWPORT_WIDTH, FALLBACK_VIEWPORT_HEIGHT)
 }
 
 pub fn serialize_profiles(profiles: &BTreeMap<String, WorkbenchLayout>) -> Result<String, String> {
@@ -1170,10 +1185,9 @@ pub fn parse_profile_file(input: &str) -> Result<ProfileFile, String> {
     if file.name.trim().is_empty() {
         return Err("profile name is required".into());
     }
-    let layout = file.layout.clamped(
-        FALLBACK_VIEWPORT_WIDTH,
-        FALLBACK_VIEWPORT_HEIGHT,
-    )?;
+    let layout = file
+        .layout
+        .clamped(FALLBACK_VIEWPORT_WIDTH, FALLBACK_VIEWPORT_HEIGHT)?;
     Ok(ProfileFile {
         version: file.version,
         name: file.name,
@@ -1250,7 +1264,12 @@ impl DropTarget {
     }
 }
 
-pub fn drop_target_at(x: f64, y: f64, viewport_width: f64, viewport_height: f64) -> Option<DropTarget> {
+pub fn drop_target_at(
+    x: f64,
+    y: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+) -> Option<DropTarget> {
     let vw = valid_viewport(viewport_width, FALLBACK_VIEWPORT_WIDTH);
     let vh = valid_viewport(viewport_height, FALLBACK_VIEWPORT_HEIGHT);
     let float_left = vw / 2.0 - 80.0;
@@ -1376,12 +1395,8 @@ pub fn snap_rect_to_viewport(
 ) -> Rect {
     let vw = valid_viewport(viewport_width, FALLBACK_VIEWPORT_WIDTH);
     let vh = valid_viewport(viewport_height, FALLBACK_VIEWPORT_HEIGHT);
-    rect.x = rect
-        .x
-        .clamp(0.0, (vw - rect.width).max(0.0));
-    rect.y = rect
-        .y
-        .clamp(0.0, (vh - rect.height).max(0.0));
+    rect.x = rect.x.clamp(0.0, (vw - rect.width).max(0.0));
+    rect.y = rect.y.clamp(0.0, (vh - rect.height).max(0.0));
     if rect.x <= snap {
         rect.x = 0.0;
     } else if vw - (rect.x + rect.width) <= snap {
@@ -1536,6 +1551,55 @@ fn prefers_reduced_motion() -> bool {
         .is_some_and(|query| query.matches())
 }
 
+fn hex_rgb(color: &str) -> Option<(u8, u8, u8)> {
+    let hex = color.strip_prefix('#')?;
+    match hex.len() {
+        3 | 4 => Some((
+            u8::from_str_radix(&hex[0..1].repeat(2), 16).ok()?,
+            u8::from_str_radix(&hex[1..2].repeat(2), 16).ok()?,
+            u8::from_str_radix(&hex[2..3].repeat(2), 16).ok()?,
+        )),
+        6 | 8 => Some((
+            u8::from_str_radix(&hex[0..2], 16).ok()?,
+            u8::from_str_radix(&hex[2..4], 16).ok()?,
+            u8::from_str_radix(&hex[4..6], 16).ok()?,
+        )),
+        _ => None,
+    }
+}
+
+fn relative_luminance(color: &str) -> Option<f32> {
+    let (r, g, b) = hex_rgb(color)?;
+    let channel = |value: u8| {
+        let normalized = f32::from(value) / 255.0;
+        if normalized <= 0.04045 {
+            normalized / 12.92
+        } else {
+            ((normalized + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    Some(0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b))
+}
+
+fn contrast_ratio(a: f32, b: f32) -> f32 {
+    let lighter = a.max(b);
+    let darker = a.min(b);
+    (lighter + 0.05) / (darker + 0.05)
+}
+
+pub fn accent_ink(accent: &str, dark: &str, light: &str) -> String {
+    let Some(accent_lum) = relative_luminance(accent) else {
+        return dark.to_owned();
+    };
+    let dark_lum = relative_luminance(dark).unwrap_or(0.0);
+    let light_lum = relative_luminance(light).unwrap_or(1.0);
+    if contrast_ratio(accent_lum, dark_lum) >= contrast_ratio(accent_lum, light_lum) {
+        dark.to_owned()
+    } else {
+        light.to_owned()
+    }
+}
+
 pub fn hex_to_rgba(color: &str, alpha: f32) -> Option<String> {
     let hex = color.strip_prefix('#')?;
     let (r, g, b) = match hex.len() {
@@ -1553,10 +1617,7 @@ pub fn hex_to_rgba(color: &str, alpha: f32) -> Option<String> {
         }
         _ => return None,
     };
-    Some(format!(
-        "rgba({r}, {g}, {b}, {:.3})",
-        alpha.clamp(0.0, 1.0)
-    ))
+    Some(format!("rgba({r}, {g}, {b}, {:.3})", alpha.clamp(0.0, 1.0)))
 }
 
 /// CSS custom properties emitted on :root for the active layout and theme.
@@ -1582,6 +1643,14 @@ pub fn theme_css_variables(layout: &WorkbenchLayout) -> Vec<(String, String)> {
     push("--accent", theme.accent.accent.clone());
     push("--accent-hover", theme.accent.accent_hover.clone());
     push("--accent-soft", theme.accent.accent_soft.clone());
+    push(
+        "--accent-ink",
+        accent_ink(
+            &theme.accent.accent,
+            &theme.surfaces.bg,
+            &theme.text.text_inverse,
+        ),
+    );
     push("--success", theme.semantic.success.clone());
     push("--warning", theme.semantic.warning.clone());
     push("--error", theme.semantic.error.clone());
@@ -1593,7 +1662,10 @@ pub fn theme_css_variables(layout: &WorkbenchLayout) -> Vec<(String, String)> {
     push("--term-cursor", theme.terminal.term_cursor.clone());
     push("--term-selection", theme.terminal.term_selection.clone());
     for (name, color) in theme.terminal.ansi.entries() {
-        push(&format!("--ansi-{}", name.replace('_', "-")), color.to_owned());
+        push(
+            &format!("--ansi-{}", name.replace('_', "-")),
+            color.to_owned(),
+        );
     }
     push("--syn-keyword", theme.syntax.keyword.clone());
     push("--syn-string", theme.syntax.string.clone());
@@ -1626,9 +1698,15 @@ pub fn theme_css_variables(layout: &WorkbenchLayout) -> Vec<(String, String)> {
     push("--panel-gap", format!("{}px", global.panel_gap));
     push("--ui-scale", format!("{:.3}", global.ui_scale));
     push("--font-ui-size", format!("{}px", global.font_size));
-    push("--font-mono-size", format!("{}px", theme.typography.mono_size));
+    push(
+        "--font-mono-size",
+        format!("{}px", theme.typography.mono_size),
+    );
     push("--icon-size", format!("{}px", global.icon_size));
-    push("--line-height", format!("{:.2}", theme.typography.line_height));
+    push(
+        "--line-height",
+        format!("{:.2}", theme.typography.line_height),
+    );
     let ui_font = if global.font_family.trim().is_empty() {
         theme.typography.ui_font.clone()
     } else {
@@ -1651,8 +1729,14 @@ pub fn theme_css_variables(layout: &WorkbenchLayout) -> Vec<(String, String)> {
     let alpha = 1.0 - theme.effects.transparency.clamp(0.0, 1.0);
     for (name, color) in [
         ("--bg-translucent", theme.surfaces.bg.as_str()),
-        ("--bg-elevated-translucent", theme.surfaces.bg_elevated.as_str()),
-        ("--bg-overlay-translucent", theme.surfaces.bg_overlay.as_str()),
+        (
+            "--bg-elevated-translucent",
+            theme.surfaces.bg_elevated.as_str(),
+        ),
+        (
+            "--bg-overlay-translucent",
+            theme.surfaces.bg_overlay.as_str(),
+        ),
     ] {
         let value = hex_to_rgba(color, alpha).unwrap_or_else(|| color.to_owned());
         push(name, value);
@@ -1736,7 +1820,7 @@ pub fn apply_workbench_theme(layout: &WorkbenchLayout) {
     crate::bridge::apply_terminal_theme(
         &terminal_theme_json(&layout.theme),
         &layout.theme.typography.mono_font,
-        layout.global.font_size,
+        layout.theme.typography.mono_size,
         layout.theme.typography.line_height,
     );
 }
@@ -1965,7 +2049,8 @@ impl LayoutState {
         let (viewport_width, viewport_height) = viewport_size();
         let previous_dock = self.layout.with_untracked(|layout| layout.dock(region));
         if previous_dock != DockSide::Float {
-            self.last_dock.update(|docks| docks[region.index()] = previous_dock);
+            self.last_dock
+                .update(|docks| docks[region.index()] = previous_dock);
         }
         self.layout.update(|layout| {
             let default_rect = default_region_rect(region);
@@ -2040,7 +2125,8 @@ impl LayoutState {
             let mut rect = config.rect;
             rect.x = x;
             rect.y = y;
-            rect = snap_rect_to_viewport(rect, viewport_width, viewport_height, DEFAULT_SNAP_DISTANCE);
+            rect =
+                snap_rect_to_viewport(rect, viewport_width, viewport_height, DEFAULT_SNAP_DISTANCE);
             config.rect = clamp_region_rect(
                 region,
                 rect,
@@ -2052,14 +2138,7 @@ impl LayoutState {
         });
     }
 
-    pub fn resize_region(
-        self,
-        region: RegionId,
-        edge: ResizeEdge,
-        dx: f64,
-        dy: f64,
-        start: Rect,
-    ) {
+    pub fn resize_region(self, region: RegionId, edge: ResizeEdge, dx: f64, dy: f64, start: Rect) {
         let (viewport_width, viewport_height) = viewport_size();
         self.layout.update(|layout| {
             let config = layout.region_mut(region);
@@ -2126,7 +2205,9 @@ impl LayoutState {
     }
 
     pub fn move_floating_step(self, region: RegionId, dx: f64, dy: f64) {
-        let rect = self.layout.with_untracked(|layout| layout.region(region).rect);
+        let rect = self
+            .layout
+            .with_untracked(|layout| layout.region(region).rect);
         self.move_floating(region, rect.x + dx, rect.y + dy);
     }
 
@@ -2196,8 +2277,8 @@ impl LayoutState {
     pub fn update_region_drag(self, client_x: f64, client_y: f64) {
         let (viewport_width, viewport_height) = viewport_size();
         if let Some(mut state) = self.drag.get_untracked() {
-            state.ghost_x = (client_x - state.grab_x)
-                .clamp(0.0, (viewport_width - state.ghost_width).max(0.0));
+            state.ghost_x =
+                (client_x - state.grab_x).clamp(0.0, (viewport_width - state.ghost_width).max(0.0));
             state.ghost_y = (client_y - state.grab_y)
                 .clamp(0.0, (viewport_height - state.ghost_height).max(0.0));
             state.target = drop_target_at(client_x, client_y, viewport_width, viewport_height);
@@ -2227,7 +2308,10 @@ impl LayoutState {
             Some(DropTarget::Float) => self.float_region(state.region),
             None => {
                 let config = self.layout.get_untracked().region(state.region);
-                if config.floating && (config.rect.x != state.source_rect.x || config.rect.y != state.source_rect.y) {
+                if config.floating
+                    && (config.rect.x != state.source_rect.x
+                        || config.rect.y != state.source_rect.y)
+                {
                     self.set_region_rect(state.region, state.source_rect);
                 }
             }
@@ -2342,7 +2426,11 @@ impl LayoutState {
         profile_store_delete(&mut profiles, name)?;
         self.profiles.set(profiles.clone());
         save_profiles_snapshot(&profiles);
-        if self.layout.with_untracked(|layout| layout.active_profile.clone()) == name {
+        if self
+            .layout
+            .with_untracked(|layout| layout.active_profile.clone())
+            == name
+        {
             let _ = self.load_profile("Default");
         }
         self.announce(format!("Profile {name} deleted"));
@@ -2351,8 +2439,8 @@ impl LayoutState {
 
     pub fn export_profile(self, name: &str) -> Result<String, String> {
         let stored = self.profiles.get_untracked();
-        let layout = profile_store_load(&stored, name)
-            .ok_or_else(|| "profile not found".to_string())?;
+        let layout =
+            profile_store_load(&stored, name).ok_or_else(|| "profile not found".to_string())?;
         export_profile_file(name, &layout)
     }
 
@@ -2379,8 +2467,12 @@ impl LayoutState {
 
     pub fn reset_layout_only(self) {
         let theme = self.layout.with_untracked(|layout| layout.theme.clone());
-        let theme_name = self.layout.with_untracked(|layout| layout.theme_name.clone());
-        let active = self.layout.with_untracked(|layout| layout.active_profile.clone());
+        let theme_name = self
+            .layout
+            .with_untracked(|layout| layout.theme_name.clone());
+        let active = self
+            .layout
+            .with_untracked(|layout| layout.active_profile.clone());
         let next = WorkbenchLayout {
             theme,
             theme_name,
@@ -2412,7 +2504,8 @@ impl LayoutState {
     }
 
     pub fn open_settings(self, tab: SettingsTab) {
-        self.settings_snapshot.set(Some(self.layout.get_untracked()));
+        self.settings_snapshot
+            .set(Some(self.layout.get_untracked()));
         self.settings_tab.set(tab);
         self.settings_open.set(true);
     }
@@ -2568,7 +2661,7 @@ mod tests {
         assert!(profile_store_load(&profiles, "Focus").is_some());
         assert!(profile_store_load(&profiles, "Missing").is_none());
         profile_store_delete(&mut profiles, "Work").expect("delete");
-        assert!(profiles.get("Work").is_none());
+        assert!(!profiles.contains_key("Work"));
         assert!(profile_store_delete(&mut profiles, "Default").is_err());
     }
 
@@ -2576,8 +2669,10 @@ mod tests {
     fn profile_import_rejects_malformed_json_and_unknown_keys() {
         assert!(parse_profile_file("not json").is_err());
         assert!(parse_profile_file(r#"{"version":1,"name":"X","layout":{}}"#).is_err());
-        let mut layout = WorkbenchLayout::default();
-        layout.active_profile = "X".into();
+        let layout = WorkbenchLayout {
+            active_profile: "X".into(),
+            ..WorkbenchLayout::default()
+        };
         let exported = export_profile_file("X", &layout).expect("export");
         let imported = parse_profile_file(&exported).expect("import");
         assert_eq!(imported.name, "X");
@@ -2627,7 +2722,10 @@ mod tests {
         assert_eq!(lookup("--bg").as_deref(), Some("#000000"));
         assert_eq!(lookup("--term-cursor").as_deref(), Some("#facc15"));
         assert_eq!(lookup("--blur-surface").as_deref(), Some("blur(12px)"));
-        assert_eq!(lookup("--bg-translucent").as_deref(), Some("rgba(0, 0, 0, 0.500)"));
+        assert_eq!(
+            lookup("--bg-translucent").as_deref(),
+            Some("rgba(0, 0, 0, 0.500)")
+        );
         assert!(lookup("--ansi-bright-magenta").is_some());
         assert!(lookup("--syn-keyword").is_some());
     }
@@ -2641,7 +2739,10 @@ mod tests {
 
     #[test]
     fn detects_drop_targets() {
-        assert_eq!(drop_target_at(20.0, 300.0, 1000.0, 800.0), Some(DropTarget::Left));
+        assert_eq!(
+            drop_target_at(20.0, 300.0, 1000.0, 800.0),
+            Some(DropTarget::Left)
+        );
         assert_eq!(
             drop_target_at(980.0, 300.0, 1000.0, 800.0),
             Some(DropTarget::Right)

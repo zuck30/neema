@@ -1,11 +1,11 @@
 use leptos::ev;
 use leptos::prelude::*;
 
+use crate::layout::{default_region_rect, viewport_size};
 use crate::layout::{
-    panel_max_height, Rect, RegionId, ResizeEdge, Size, LayoutState, PANEL_HEIGHT_MIN,
+    panel_max_height, LayoutState, Rect, RegionId, ResizeEdge, Size, PANEL_HEIGHT_MIN,
     SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN,
 };
-use crate::layout::{default_region_rect, viewport_size};
 
 const KEYBOARD_STEP: f64 = 8.0;
 
@@ -107,16 +107,14 @@ fn jump_extreme(layout: LayoutState, region: RegionId, edge: ResizeEdge, maximum
             let config = layout.layout.with_untracked(|layout| layout.region(region));
             let mut rect = config.rect;
             let min = config.min_size;
-            let max = config.max_size.unwrap_or(Size::new(viewport_width, viewport_height));
+            let max = config
+                .max_size
+                .unwrap_or(Size::new(viewport_width, viewport_height));
             if edge.has_east() || edge.has_west() {
                 rect.width = if maximum { max.width } else { min.width };
             }
             if edge.has_north() || edge.has_south() {
-                rect.height = if maximum {
-                    max.height
-                } else {
-                    min.height
-                };
+                rect.height = if maximum { max.height } else { min.height };
             }
             layout.set_region_rect(region, rect);
         }
