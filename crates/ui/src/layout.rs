@@ -237,9 +237,9 @@ impl Density {
 
     pub fn tab_height(self) -> u16 {
         match self {
-            Self::Compact => 28,
-            Self::Normal => 32,
-            Self::Comfortable => 36,
+            Self::Compact => 30,
+            Self::Normal => 34,
+            Self::Comfortable => 38,
         }
     }
 
