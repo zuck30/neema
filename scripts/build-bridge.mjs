@@ -37,6 +37,7 @@ const flaticons = [
   'git',
   'new-file',
   'new-folder',
+  'preferences',
 ];
 for (const name of flaticons) {
   await copyFile(
