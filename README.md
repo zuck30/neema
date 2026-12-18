@@ -29,8 +29,17 @@
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">lazy file explorer with macOS-style folder icons, vscode-icons language icons, new file and new folder actions, hidden files toggle and a refresh action.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">live workspace updates from one recursive watcher that refreshes only affected directories after a 160 ms debounce.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">folder workflows with a native folder picker, drag and drop, a recent folders menu and automatic reopening of the last folder.</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a pure black workbench palette.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">kde plasma-style customization: move, resize, hide, dock or float every region (title bar, activity bar, explorer, editor, bottom panel, status bar), save/load/export/import named layout profiles, and collapse hidden panels without leaving gaps.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">theme system with 21 built-in themes: 17 VS Code built-in themes (Dark+, Dark Modern, Light+, Light Modern, Dark/Light Visual Studio, Dark/Light High Contrast, Monokai, Monokai Dimmed, Abyss, Kimbie Dark, Quiet Light, Red, Solarized Dark/Light, Tomorrow Night Blue) plus Neema Black, Neema Midnight, Neema Solar and Neema Light. switch with `⌘⇧P` then `Preferences: Color Theme`, preview with arrows, apply with Enter, revert with Esc.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">live theme editor (`⌘,`) for colors, fonts, font sizes, icon size, density, corner radius, transparency, blur, border opacity and UI scale; theme JSON import/export and multiple named workbench profiles.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a pure black workbench palette by default.</td></tr>
 </table>
+
+# themes and customization.
+
+open the command palette with `⌘⇧P` and run `Preferences: Color Theme` to switch themes the same way as VS Code: type to filter, press `↑`/`↓` to preview live, `Enter` or click to apply, and `Esc` to revert. the same full theme list is in settings (`⌘,` → Appearance → Color theme).
+
+customize layout, regions, profiles, shortcuts and advanced reset/export options from settings (`⌘,`). drag region headers to Left, Right, Bottom or Float drop zones; drag or double-click resize handles; `⌘⇧B`, `⌘⇧S` and `⌘⇧T` toggle activity bar, status bar and title bar. layout is stored in `neema.workbench.v2`, profiles in `neema.profiles.v1`. see [LAYOUT.md](LAYOUT.md) and [THEMING.md](THEMING.md) for schemas and migration notes.
 
 # technologies i built neema with.
 
@@ -72,7 +81,8 @@ neema/
       tree_state.rs              lazy tree state, paging, visible rows
       syntax.rs                  lightweight tokenizer and language labels
       file_icons.rs              file name to vscode-icons svg mapping
-      components/                title bar, activity bar, explorer, editor, terminal, status bar, welcome, toast, icons
+      layout.rs                  workbench layout v2, theme tokens, profiles, storage and clamping
+      components/                title bar, activity bar, explorer, editor, terminal, status bar, welcome, toast, icons, resize handles, region headers, floating windows, settings panel, command palette, theme picker
       bridge/
         mod.rs                   wasm-bindgen bindings
         xterm_bridge.js          xterm mounting, resize and alternate screen detection
@@ -155,6 +165,14 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘J</code></td><td style="border: 1px solid #8b949e; padding: 8px;">maximize or restore terminal panel</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘K</code></td><td style="border: 1px solid #8b949e; padding: 8px;">clear terminal viewport when not in a full-screen app</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧P</code></td><td style="border: 1px solid #8b949e; padding: 8px;">open command palette (run <code>Preferences: Color Theme</code> to switch themes)</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘,</code></td><td style="border: 1px solid #8b949e; padding: 8px;">open workbench settings</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧B</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle activity bar</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧S</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle status bar</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧T</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle title bar</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧D</code></td><td style="border: 1px solid #8b949e; padding: 8px;">dock active floating panel back</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧←/→</code></td><td style="border: 1px solid #8b949e; padding: 8px;">move active floating panel by 16px</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧↑/↓</code></td><td style="border: 1px solid #8b949e; padding: 8px;">resize active floating panel by 16px</td></tr>
 </table>
 
 shortcuts that could conflict with a full-screen terminal app are skipped while the alternate screen buffer is active.

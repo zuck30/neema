@@ -1,10 +1,11 @@
 use leptos::prelude::*;
 
-use crate::layout::LayoutState;
+use crate::layout::{LayoutState, RegionId};
 use crate::store::{AppStore, NewEntryKind};
 use crate::tree_state::{Row, RowKind, TreeStore, TREE_INDENT_PX};
 
 use super::icons::{ChevronDown, ChevronRight, CloseIcon, FileIcon, FolderIcon, FolderOpenIcon};
+use super::region_header::RegionHeader;
 
 #[component]
 pub fn FileTree() -> impl IntoView {
@@ -15,10 +16,10 @@ pub fn FileTree() -> impl IntoView {
     view! {
         <aside
             class="sidebar"
-            style=move || format!("width: {}px", layout.sidebar_width.get())
+            style=move || format!("width: {}px", layout.sidebar_width())
         >
             <div class="sidebar-header">
-                <span class="sidebar-title">"Explorer"</span>
+                <RegionHeader region=RegionId::Explorer label="Explorer" class="sidebar-title" />
                 <div class="sidebar-actions">
                     <button
                         class="icon-btn small"

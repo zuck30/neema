@@ -2,16 +2,31 @@ use leptos::ev;
 use leptos::prelude::*;
 
 use crate::components::activity_bar::ActivityBar;
+use crate::components::command_palette::CommandPalette;
 use crate::components::editor_pane::EditorPane;
 use crate::components::file_tree::FileTree;
+use crate::components::floating_window::FloatingLayer;
 use crate::components::resize_handle::{HorizontalHandle, VerticalHandle};
+use crate::components::settings_panel::SettingsPanel;
 use crate::components::status_bar::StatusBar;
 use crate::components::terminal_pane::TerminalPane;
+use crate::components::theme_picker::ThemePicker;
 use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
 use crate::components::welcome::WelcomeScreen;
-use crate::layout::LayoutState;
+use crate::layout::{DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP};
 use crate::store::AppStore;
+
+fn maximized_class(region: RegionId) -> &'static str {
+    match region {
+        RegionId::TitleBar => "max-title-bar",
+        RegionId::ActivityBar => "max-activity-bar",
+        RegionId::Explorer => "max-explorer",
+        RegionId::Editor => "max-editor",
+        RegionId::BottomPanel => "max-bottom-panel",
+        RegionId::StatusBar => "max-status-bar",
+    }
+}
 
 #[component]
 pub fn App() -> impl IntoView {
@@ -23,7 +38,7 @@ pub fn App() -> impl IntoView {
     store.start();
 
     let key_listener = window_event_listener(ev::keydown, move |event| {
-        handle_shortcut(store, &event);
+        handle_shortcut(store, layout, &event);
     });
     let resize_listener = window_event_listener(ev::resize, move |_| {
         layout.reclamp_for_viewport();
@@ -33,37 +48,180 @@ pub fn App() -> impl IntoView {
         resize_listener.remove();
     });
 
+    let workbench_class = move || {
+        let current = layout.layout.get();
+        let mut classes = vec!["workbench".to_owned()];
+        if current.dock(RegionId::Explorer) == DockSide::Right {
+            classes.push("explorer-right".into());
+        }
+        if current.dock(RegionId::ActivityBar) == DockSide::Right {
+            classes.push("activity-right".into());
+        }
+        if let Some(region) = layout.maximized_region.get() {
+            classes.push(maximized_class(region).into());
+        }
+        classes.join(" ")
+    };
+
+    let bottom_side_left = move || {
+        let config = layout
+            .layout
+            .with(|layout| layout.region(RegionId::BottomPanel));
+        config.visible && !config.floating && config.dock == DockSide::Left
+    };
+    let bottom_side_right = move || {
+        let config = layout
+            .layout
+            .with(|layout| layout.region(RegionId::BottomPanel));
+        config.visible && !config.floating && config.dock == DockSide::Right
+    };
+    let bottom_main = move || {
+        let config = layout
+            .layout
+            .with(|layout| layout.region(RegionId::BottomPanel));
+        config.visible
+            && !config.floating
+            && !matches!(config.dock, DockSide::Left | DockSide::Right)
+    };
+    let editor_in_main = move || {
+        store.editor_visible()
+            && layout.visible(RegionId::Editor)
+            && !layout.floating(RegionId::Editor)
+    };
+    let resize_handle_visible = move || {
+        editor_in_main()
+            && bottom_main()
+            && !layout
+                .maximized_region
+                .get()
+                .is_some_and(|region| region == RegionId::BottomPanel)
+            && !store.terminal_maximized.get()
+    };
+
     view! {
         <div class="app-shell">
-            <TitleBar />
+            <Show when=move || {
+                layout.visible(RegionId::TitleBar) && !layout.floating(RegionId::TitleBar)
+            }>
+                <TitleBar />
+            </Show>
 
-            <div class="workbench">
-                <ActivityBar />
-                <Show when=move || store.sidebar_visible.get()>
+            <div class=workbench_class>
+                <Show when=move || {
+                    layout.visible(RegionId::ActivityBar)
+                        && !layout.floating(RegionId::ActivityBar)
+                }>
+                    <ActivityBar />
+                </Show>
+
+                <Show when=move || {
+                    layout.visible(RegionId::Explorer)
+                        && !layout.floating(RegionId::Explorer)
+                }>
                     <FileTree />
                 </Show>
-                <Show when=move || store.sidebar_visible.get()>
+                <Show when=move || {
+                    layout.visible(RegionId::Explorer)
+                        && !layout.floating(RegionId::Explorer)
+                }>
                     <VerticalHandle />
                 </Show>
+
+                <Show when=bottom_side_left>
+                    <div
+                        class="terminal-side left"
+                        style=move || format!("width: {}px", layout.panel_height())
+                    >
+                        <TerminalPane />
+                    </div>
+                </Show>
+
                 <main class="main-area">
                     <Show
                         when=move || store.folder.get().is_some()
                         fallback=move || view! { <WelcomeScreen /> }
                     >
                         <div class="workspace-column">
+                            {move || editor_in_main().then(|| view! { <EditorPane /> })}
+                            {move || resize_handle_visible().then(|| view! { <HorizontalHandle /> })}
                             {move || {
-                                store.editor_visible().then(|| view! { <EditorPane /> })
+                                bottom_main().then(|| view! { <TerminalPane /> })
                             }}
-                            {move || {
-                                store.editor_visible().then(|| view! { <HorizontalHandle /> })
-                            }}
-                            <TerminalPane />
                         </div>
                     </Show>
                 </main>
+
+                <Show when=bottom_side_right>
+                    <div
+                        class="terminal-side right"
+                        style=move || format!("width: {}px", layout.panel_height())
+                    >
+                        <TerminalPane />
+                    </div>
+                </Show>
             </div>
 
-            <StatusBar />
+            <Show when=move || {
+                layout.visible(RegionId::StatusBar) && !layout.floating(RegionId::StatusBar)
+            }>
+                <StatusBar />
+            </Show>
+
+            <FloatingLayer />
+            <SettingsPanel />
+            <CommandPalette />
+            <ThemePicker />
+
+            {move || {
+                layout.drag.get().map(|state| {
+                    let target = state.target;
+                    view! {
+                        <div class="region-drop-layer" aria-hidden="true">
+                            <div
+                                class="drop-zone drop-left"
+                                class:active=target == Some(DropTarget::Left)
+                            >
+                                "Left"
+                            </div>
+                            <div
+                                class="drop-zone drop-right"
+                                class:active=target == Some(DropTarget::Right)
+                            >
+                                "Right"
+                            </div>
+                            <div
+                                class="drop-zone drop-bottom"
+                                class:active=target == Some(DropTarget::Bottom)
+                            >
+                                "Bottom"
+                            </div>
+                            <div
+                                class="drop-zone drop-float"
+                                class:active=target == Some(DropTarget::Float)
+                            >
+                                "Float"
+                            </div>
+                            <div
+                                class="region-ghost"
+                                style=format!(
+                                    "left: {}px; top: {}px; width: {}px; height: {}px;",
+                                    state.ghost_x,
+                                    state.ghost_y,
+                                    state.ghost_width,
+                                    state.ghost_height
+                                )
+                            >
+                                {state.region.label()}
+                            </div>
+                        </div>
+                    }
+                })
+            }}
+
+            <div class="sr-only" aria-live="polite" aria-atomic="true">
+                {move || layout.announcement.get()}
+            </div>
+
             <ToastView />
 
             {move || {
@@ -86,11 +244,57 @@ pub fn App() -> impl IntoView {
     }
 }
 
-fn handle_shortcut(store: AppStore, event: &web_sys::KeyboardEvent) {
+fn active_floating_region(layout: LayoutState) -> Option<RegionId> {
+    if let Some(region) = layout.active_floating.get_untracked() {
+        if layout.visible(region) && layout.floating(region) {
+            return Some(region);
+        }
+    }
+    layout.layout.with_untracked(|current| {
+        RegionId::ALL.into_iter().find(|region| {
+            let config = current.region(*region);
+            config.visible && config.floating
+        })
+    })
+}
+
+fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::KeyboardEvent) {
     let key = event.key().to_lowercase();
-    if key == "escape" && store.recent_menu_open.get_untracked() {
-        event.prevent_default();
-        store.recent_menu_open.set(false);
+    if key == "escape" {
+        if store.recent_menu_open.get_untracked() {
+            event.prevent_default();
+            store.recent_menu_open.set(false);
+            return;
+        }
+        if layout.drag.get_untracked().is_some() {
+            event.prevent_default();
+            layout.cancel_region_drag();
+            return;
+        }
+        if layout.theme_picker_open.get_untracked() {
+            event.prevent_default();
+            layout.cancel_theme_picker();
+            return;
+        }
+        if layout.palette_open.get_untracked() {
+            event.prevent_default();
+            layout.close_palette();
+            return;
+        }
+        if layout.settings_open.get_untracked() {
+            event.prevent_default();
+            layout.cancel_settings();
+            return;
+        }
+        if let Some(region) = active_floating_region(layout) {
+            event.prevent_default();
+            layout.close_floating(region);
+            return;
+        }
+        if layout.maximized_region.get_untracked().is_some() {
+            event.prevent_default();
+            layout.maximized_region.set(None);
+        }
         return;
     }
     if !event.meta_key() || event.alt_key() || event.ctrl_key() {
@@ -98,6 +302,22 @@ fn handle_shortcut(store: AppStore, event: &web_sys::KeyboardEvent) {
     }
     let shift = event.shift_key();
     let code = event.code();
+
+    if key == "," {
+        event.prevent_default();
+        if !event.repeat() {
+            layout.open_settings(SettingsTab::Appearance);
+        }
+        return;
+    }
+
+    if key == "p" && shift {
+        event.prevent_default();
+        if !event.repeat() {
+            layout.toggle_palette();
+        }
+        return;
+    }
 
     if key == "o" {
         event.prevent_default();
@@ -108,39 +328,90 @@ fn handle_shortcut(store: AppStore, event: &web_sys::KeyboardEvent) {
                 store.pick_folder_flow();
             }
         }
-    } else if code == "Backquote" || key == "`" {
+        return;
+    }
+
+    if code == "Backquote" || key == "`" {
         event.prevent_default();
         if !event.repeat() {
             store.focus_terminal_shortcut();
         }
-    } else if key == "k" && !shift {
-        if store.alternate_screen.get_untracked() {
-            return;
-        }
+        return;
+    }
+
+    if store.alternate_screen.get_untracked() {
+        return;
+    }
+
+    if key == "k" && !shift {
         event.prevent_default();
         if !event.repeat() {
             store.clear_terminal_shortcut();
         }
-    } else if key == "s" && !shift && store.editor.active_is_dirty() {
+    } else if key == "s" {
+        if shift {
+            event.prevent_default();
+            if !event.repeat() {
+                layout.toggle_region(RegionId::StatusBar);
+            }
+        } else if store.editor.active_is_dirty() {
+            event.prevent_default();
+            if !event.repeat() {
+                store.save_file();
+            }
+        }
+    } else if key == "b" {
         event.prevent_default();
         if !event.repeat() {
-            store.save_file();
-        }
-    } else if key == "b" && !shift {
-        if store.alternate_screen.get_untracked() {
-            return;
-        }
-        event.prevent_default();
-        if !event.repeat() {
-            store.toggle_sidebar();
+            if shift {
+                layout.toggle_region(RegionId::ActivityBar);
+            } else {
+                layout.toggle_region(RegionId::Explorer);
+            }
         }
     } else if code == "KeyJ" && !shift {
-        if store.alternate_screen.get_untracked() {
-            return;
-        }
         event.prevent_default();
         if !event.repeat() {
             store.toggle_terminal_maximized();
+        }
+    } else if key == "t" && shift {
+        event.prevent_default();
+        if !event.repeat() {
+            layout.toggle_region(RegionId::TitleBar);
+        }
+    } else if key == "d" && shift {
+        if let Some(region) = active_floating_region(layout) {
+            event.prevent_default();
+            if !event.repeat() {
+                layout.re_dock_region(region);
+            }
+        }
+    } else if shift
+        && matches!(
+            code.as_str(),
+            "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown"
+        )
+    {
+        if let Some(region) = active_floating_region(layout) {
+            event.prevent_default();
+            if event.repeat() {
+                // Keyboard repeats are allowed for continuous movement.
+            }
+            match code.as_str() {
+                "ArrowLeft" => {
+                    layout.move_floating_step(region, -FLOATING_MOVE_STEP, 0.0);
+                }
+                "ArrowRight" => {
+                    layout.move_floating_step(region, FLOATING_MOVE_STEP, 0.0);
+                }
+                "ArrowUp" => {
+                    layout.resize_floating_step(region, 0.0, FLOATING_MOVE_STEP);
+                }
+                "ArrowDown" => {
+                    layout.resize_floating_step(region, 0.0, -FLOATING_MOVE_STEP);
+                }
+                _ => {}
+            }
         }
     }
 }

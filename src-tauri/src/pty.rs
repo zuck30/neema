@@ -367,8 +367,10 @@ mod tests {
         let cwd = std::env::temp_dir();
         let session =
             PtySession::spawn(SessionId(7), &cwd, 80, 24, output, exit).expect("pty should spawn");
+        // Use an octal escape so the echoed command line does not contain the
+        // marker; collect_until then waits for the command's real output.
         session
-            .write_bytes(b"printf 'NEEMA_PTY_OK\\n'\r")
+            .write_bytes(b"printf 'NEEMA_PTY\\137OK\\n'\r")
             .expect("write command");
 
         let output_text = collect_until(&out_rx, "NEEMA_PTY_OK", Duration::from_secs(10));

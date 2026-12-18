@@ -37,10 +37,12 @@ let term = null;
 let fitAddon = null;
 let containerObserver = null;
 let fitFrame = null;
+let fitTimer = null;
 let lastCols = 0;
 let lastRows = 0;
 let lastAlternate = null;
 let handlers = null;
+let pendingAppearance = null;
 
 function bytesToBase64(bytes) {
   let binary = '';
@@ -90,11 +92,12 @@ function scheduleFit() {
 function mountTerminal(container, onData, onResize, onAlternate) {
   if (term || !container) return false;
   handlers = { onData, onResize, onAlternate };
+  const appearance = pendingAppearance || {};
   term = new Terminal({
-    theme: NEEMA_THEME,
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    lineHeight: 1.35,
+    theme: appearance.theme || NEEMA_THEME,
+    fontFamily: appearance.fontFamily || MONO_FONT,
+    fontSize: appearance.fontSize || 13,
+    lineHeight: appearance.lineHeight || 1.35,
     letterSpacing: 0,
     cursorBlink: true,
     cursorStyle: 'bar',
@@ -197,6 +200,43 @@ function isAlternate() {
   return term.buffer.active.type === 'alternate';
 }
 
+function applyTerminalTheme(themeJson, fontFamily, fontSize, lineHeight) {
+  let theme = NEEMA_THEME;
+  try {
+    theme = JSON.parse(themeJson);
+  } catch {
+    theme = NEEMA_THEME;
+  }
+  pendingAppearance = {
+    theme,
+    fontFamily: fontFamily || MONO_FONT,
+    fontSize: Number(fontSize) || 13,
+    lineHeight: Number(lineHeight) || 1.35,
+  };
+  if (!term) return;
+  term.options.theme = pendingAppearance.theme;
+  term.options.fontFamily = pendingAppearance.fontFamily;
+  term.options.fontSize = pendingAppearance.fontSize;
+  term.options.lineHeight = pendingAppearance.lineHeight;
+  scheduleTerminalFit();
+}
+
+function scheduleTerminalFit() {
+  if (fitTimer !== null) clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => {
+    fitTimer = null;
+    scheduleFit();
+  }, 100);
+}
+
+function blurTerminal() {
+  if (term && typeof term.blur === 'function') term.blur();
+}
+
+function setTerminalInputEnabled(enabled) {
+  if (term) term.options.disableStdin = !enabled;
+}
+
 window.__neema = {
   invoke: (command, args) => invoke(command, args ?? {}),
   listen: (event, handler) => listen(event, (received) => handler(received.payload)),
@@ -210,4 +250,8 @@ window.__neema = {
   assetUrl,
   terminalSize,
   isAlternate,
+  applyTerminalTheme,
+  scheduleTerminalFit,
+  blurTerminal,
+  setTerminalInputEnabled,
 };
