@@ -339,20 +339,19 @@ code {
 }
 
 .hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
   margin-bottom: var(--spacing-lg);
-  padding: 0.35rem 0.85rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-full);
-  background: var(--accent-dim);
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+}
+
+.hero-badge.btn {
+  cursor: default;
+}
+
+.hero-badge.btn:hover {
+  background: transparent;
+  border-color: var(--dual-edge-outer);
+  color: var(--text-primary);
+  outline-color: var(--dual-edge-inner);
+  transform: none;
 }
 
 .hero-title {
