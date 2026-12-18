@@ -48,7 +48,7 @@ open the command palette with `⌘⇧P` and run `Preferences: Color Theme`. the 
     "semantic": { "success": "#89d185", "warning": "#cca700", "error": "#f14c4c", "info": "#3794ff", "dirty": "#f14c4c", "modified": "#e7b96a" },
     "terminal": { "term_bg": "#000000", "term_fg": "#d4d4d4", "term_cursor": "#facc15", "term_selection": "#264f78", "ansi": { "black": "#000000", "red": "#cd3131", "green": "#0dbc79", "yellow": "#e5e510", "blue": "#2472c8", "magenta": "#bc3fbc", "cyan": "#11a8cd", "white": "#e5e5e5", "bright_black": "#666666", "bright_red": "#f14c4c", "bright_green": "#23d18b", "bright_yellow": "#f5f543", "bright_blue": "#3b8eea", "bright_magenta": "#d670d6", "bright_cyan": "#29b8db", "bright_white": "#e5e5e5" } },
     "syntax": { "keyword": "#569cd6", "string": "#ce9178", "number": "#b5cea8", "comment": "#6a9955", "function": "#dcdcaa", "type": "#4ec9b0", "operator": "#c586c0", "punctuation": "#d4d4d4" },
-    "effects": { "shadow_sm": "0 1px 2px rgba(0, 0, 0, 0.35)", "shadow_md": "0 4px 12px rgba(0, 0, 0, 0.35)", "shadow_lg": "0 8px 32px rgba(0, 0, 0, 0.45)", "blur_surface": false, "transparency": 0.0, "corner_radius": 0, "border_opacity": 1.0 },
+    "effects": { "shadow_sm": "0 1px 2px rgba(0, 0, 0, 0.35)", "shadow_md": "0 4px 12px rgba(0, 0, 0, 0.35)", "shadow_lg": "0 8px 32px rgba(0, 0, 0, 0.45)", "blur_surface": false, "transparency": 0.0, "corner_radius": 6, "border_opacity": 1.0 },
     "typography": { "ui_font": "Oxanium", "mono_font": "monospace", "ui_size": 13, "mono_size": 13, "line_height": 1.5 }
   }
 }

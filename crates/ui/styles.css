@@ -1683,7 +1683,7 @@ button {
 /* Rounded, separated, draggable workbench layout */
 
 .workbench {
-  padding: 8px;
+  padding: var(--panel-gap);
   gap: 0;
 }
 

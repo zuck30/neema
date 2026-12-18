@@ -24,7 +24,7 @@ defaults reproduce the original workbench: title bar 38px, activity bar 48px, ex
 
 `LayoutGlobal`: `density` (`compact | normal | comfortable`), `corner_radius` (0..16), `panel_gap` (0..24), `border_opacity` (0..1), `font_family`, `font_size` (9..24), `icon_size` (10..48), `ui_scale` (0.5..2.0).
 
-density sets row height (22 / 24 / 28), tab height, status height and padding. default corner radius is 0 to keep the flat workbench look.
+density sets row height (22 / 24 / 28), tab height, status height and padding. default corner radius is 6px for soft panel corners; 0–16px is configurable in settings.
 
 # persistence and migration
 
