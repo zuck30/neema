@@ -3094,3 +3094,21 @@ textarea:focus-visible,
     animation: none;
   }
 }
+
+/* Settings header and tabs refinement */
+
+.settings-header {
+  border-bottom: none;
+}
+
+.settings-tabs {
+  border-bottom: none;
+}
+
+.settings-close {
+  width: 34px;
+  height: 34px;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 400;
+}
