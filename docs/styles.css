@@ -611,19 +611,6 @@ code {
   display: block;
   width: 100%;
   height: auto;
-  border-bottom: 1px solid var(--border);
-}
-
-.shot-frame figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--spacing-md);
-  padding: 0.75rem 1rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Info tables */
@@ -1046,11 +1033,6 @@ code {
 
   .hero {
     padding-top: 3rem;
-  }
-
-  .shot-frame figcaption {
-    flex-direction: column;
-    gap: 0.25rem;
   }
 
   .footer-top {
