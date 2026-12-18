@@ -171,25 +171,6 @@ code {
   gap: var(--spacing-lg);
 }
 
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.logo-img {
-  width: auto;
-  height: 26px;
-  display: block;
-}
-
-:root[data-theme="light"] .logo-img,
 :root[data-theme="light"] .hero-logo-img {
   filter: brightness(0.18) contrast(1.1);
 }
