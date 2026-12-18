@@ -10,6 +10,7 @@ enum PaletteAction {
     LoadProfile,
     ResetLayout,
     OpenSettings,
+    ColorTheme,
     Theme(&'static str),
 }
 
@@ -21,6 +22,10 @@ struct PaletteCommand {
 
 fn palette_commands() -> Vec<PaletteCommand> {
     let mut commands = vec![
+        PaletteCommand {
+            label: "Preferences: Color Theme".into(),
+            action: PaletteAction::ColorTheme,
+        },
         PaletteCommand {
             label: "Open settings".into(),
             action: PaletteAction::OpenSettings,
@@ -61,6 +66,7 @@ fn execute_action(layout: LayoutState, action: PaletteAction) {
         PaletteAction::OpenSettings => {
             layout.open_settings(SettingsTab::Appearance);
         }
+        PaletteAction::ColorTheme => layout.open_theme_picker(),
         PaletteAction::Theme(name) => layout.set_theme_name(name),
         PaletteAction::SaveProfile => {
             if let Some(window) = web_sys::window() {

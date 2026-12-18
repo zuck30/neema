@@ -44,7 +44,9 @@ it runs:
 - Cancel restores the pre-open snapshot; Apply persists; `Esc` closes; Tab focus is trapped.
 - switch built-in themes Neema Black/Midnight/Solar/Light; terminal colors follow and alternate-screen handoff still works.
 - transparency 0 gives solid surfaces; transparency > 0 shows translucent surfaces; blur_surface toggles backdrop filter where supported.
-- check `⌘⇧P` palette: open settings, reset layout, save/load profile, show/hide regions, switch themes.
+- check `⌘⇧P` palette: `Preferences: Color Theme` opens the quick pick, filters, previews with arrows, applies with Enter/click and reverts with Esc.
+- check all built-in themes including every bundled vscode theme (Dark+, Dark Modern, Light+, Light Modern, Visual Studio dark/light, High Contrast dark/light, Monokai, Monokai Dimmed, Abyss, Kimbie Dark, Quiet Light, Red, Solarized Dark, Solarized Light, Tomorrow Night Blue).
+- check palette entries: open settings, reset layout, save/load profile, show/hide regions, switch themes.
 - screen reader live region announces docked, floated and hidden regions.
 
 ## verification notes

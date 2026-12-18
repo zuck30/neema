@@ -10,6 +10,7 @@ use crate::components::resize_handle::{HorizontalHandle, VerticalHandle};
 use crate::components::settings_panel::SettingsPanel;
 use crate::components::status_bar::StatusBar;
 use crate::components::terminal_pane::TerminalPane;
+use crate::components::theme_picker::ThemePicker;
 use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
 use crate::components::welcome::WelcomeScreen;
@@ -169,6 +170,7 @@ pub fn App() -> impl IntoView {
             <FloatingLayer />
             <SettingsPanel />
             <CommandPalette />
+            <ThemePicker />
 
             {move || {
                 layout.drag.get().map(|state| {
@@ -267,6 +269,11 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
         if layout.drag.get_untracked().is_some() {
             event.prevent_default();
             layout.cancel_region_drag();
+            return;
+        }
+        if layout.theme_picker_open.get_untracked() {
+            event.prevent_default();
+            layout.cancel_theme_picker();
             return;
         }
         if layout.palette_open.get_untracked() {

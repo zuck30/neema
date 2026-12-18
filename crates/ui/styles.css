@@ -2872,3 +2872,21 @@ textarea:focus-visible,
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+.theme-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-check {
+  width: 14px;
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 12px;
+  text-align: center;
+}
+
+.theme-picker-dialog .palette-list {
+  max-height: min(420px, 60vh);
+}

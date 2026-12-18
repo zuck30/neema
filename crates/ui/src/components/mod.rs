@@ -9,6 +9,7 @@ pub mod resize_handle;
 pub mod settings_panel;
 pub mod status_bar;
 pub mod terminal_pane;
+pub mod theme_picker;
 pub mod title_bar;
 pub mod toast;
 pub mod welcome;

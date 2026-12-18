@@ -805,22 +805,483 @@ impl ThemeTokens {
         theme
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn palette_theme(
+        surfaces: [&str; 6],
+        borders: [&str; 3],
+        text: [&str; 4],
+        accent: [&str; 3],
+        semantic: [&str; 6],
+        terminal: [&str; 4],
+        syntax: [&str; 8],
+    ) -> Self {
+        let mut theme = Self::neema_black();
+        theme.surfaces = SurfaceTokens {
+            bg: surfaces[0].into(),
+            bg_elevated: surfaces[1].into(),
+            bg_overlay: surfaces[2].into(),
+            bg_hover: surfaces[3].into(),
+            bg_active: surfaces[4].into(),
+            bg_input: surfaces[5].into(),
+        };
+        theme.borders = BorderTokens {
+            border: borders[0].into(),
+            border_strong: borders[1].into(),
+            focus_ring: borders[2].into(),
+        };
+        theme.text = TextTokens {
+            text: text[0].into(),
+            text_muted: text[1].into(),
+            text_disabled: text[2].into(),
+            text_inverse: text[3].into(),
+        };
+        theme.accent = AccentTokens {
+            accent: accent[0].into(),
+            accent_hover: accent[1].into(),
+            accent_soft: accent[2].into(),
+        };
+        theme.semantic = SemanticTokens {
+            success: semantic[0].into(),
+            warning: semantic[1].into(),
+            error: semantic[2].into(),
+            info: semantic[3].into(),
+            dirty: semantic[4].into(),
+            modified: semantic[5].into(),
+        };
+        theme.terminal.term_bg = terminal[0].into();
+        theme.terminal.term_fg = terminal[1].into();
+        theme.terminal.term_cursor = terminal[2].into();
+        theme.terminal.term_selection = terminal[3].into();
+        theme.syntax = SyntaxTokens {
+            keyword: syntax[0].into(),
+            string: syntax[1].into(),
+            number: syntax[2].into(),
+            comment: syntax[3].into(),
+            function: syntax[4].into(),
+            ty: syntax[5].into(),
+            operator: syntax[6].into(),
+            punctuation: syntax[7].into(),
+        };
+        theme
+    }
+
+    fn light_ansi(&mut self) {
+        self.terminal.ansi = AnsiPalette {
+            black: "#000000".into(),
+            red: "#cd3131".into(),
+            green: "#00bc00".into(),
+            yellow: "#949800".into(),
+            blue: "#0451a5".into(),
+            magenta: "#bc05bc".into(),
+            cyan: "#0598bc".into(),
+            white: "#555555".into(),
+            bright_black: "#666666".into(),
+            bright_red: "#cd3131".into(),
+            bright_green: "#14ce14".into(),
+            bright_yellow: "#b5ba00".into(),
+            bright_blue: "#0451a5".into(),
+            bright_magenta: "#bc05bc".into(),
+            bright_cyan: "#0598bc".into(),
+            bright_white: "#a5a5a5".into(),
+        };
+    }
+
+    pub fn dark_plus() -> Self {
+        Self::palette_theme(
+            [
+                "#1e1e1e", "#252526", "#333333", "#2a2d2e", "#37373d", "#3c3c3c",
+            ],
+            ["#3c3c3c", "#474747", "#007fd4"],
+            ["#cccccc", "#9d9d9d", "#6b6b6b", "#ffffff"],
+            ["#007acc", "#1f8ad2", "#264f78"],
+            [
+                "#89d185", "#cca700", "#f14c4c", "#3794ff", "#f14c4c", "#e7b96a",
+            ],
+            ["#1e1e1e", "#cccccc", "#ffffff", "#264f78"],
+            [
+                "#569cd6", "#ce9178", "#b5cea8", "#6a9955", "#dcdcaa", "#4ec9b0", "#d4d4d4",
+                "#d4d4d4",
+            ],
+        )
+    }
+
+    pub fn dark_modern() -> Self {
+        let mut theme = Self::dark_plus();
+        theme.surfaces = SurfaceTokens {
+            bg: "#1f1f1f".into(),
+            bg_elevated: "#181818".into(),
+            bg_overlay: "#252526".into(),
+            bg_hover: "#2a2d2e".into(),
+            bg_active: "#37373d".into(),
+            bg_input: "#313131".into(),
+        };
+        theme.borders = BorderTokens {
+            border: "#2b2b2b".into(),
+            border_strong: "#3c3c3c".into(),
+            focus_ring: "#0078d4".into(),
+        };
+        theme.accent = AccentTokens {
+            accent: "#0078d4".into(),
+            accent_hover: "#1f8ad2".into(),
+            accent_soft: "#04395e".into(),
+        };
+        theme
+    }
+
+    pub fn light_plus() -> Self {
+        let mut theme = Self::palette_theme(
+            [
+                "#ffffff", "#f3f3f3", "#ececec", "#e8e8e8", "#e4e6f1", "#ffffff",
+            ],
+            ["#e5e5e5", "#c8c8c8", "#0090f1"],
+            ["#333333", "#717171", "#a0a0a0", "#ffffff"],
+            ["#007acc", "#0062a3", "#e7f3ff"],
+            [
+                "#388a34", "#bf8803", "#e51400", "#1a85ff", "#e51400", "#895503",
+            ],
+            ["#ffffff", "#333333", "#000000", "#add6ff"],
+            [
+                "#0000ff", "#a31515", "#098658", "#008000", "#795e26", "#267f99", "#000000",
+                "#000000",
+            ],
+        );
+        theme.light_ansi();
+        theme
+    }
+
+    pub fn light_modern() -> Self {
+        let mut theme = Self::light_plus();
+        theme.surfaces = SurfaceTokens {
+            bg: "#ffffff".into(),
+            bg_elevated: "#f8f8f8".into(),
+            bg_overlay: "#f3f3f3".into(),
+            bg_hover: "#e8e8e8".into(),
+            bg_active: "#e4e6f1".into(),
+            bg_input: "#ffffff".into(),
+        };
+        theme.borders = BorderTokens {
+            border: "#e5e5e5".into(),
+            border_strong: "#cecece".into(),
+            focus_ring: "#005fb8".into(),
+        };
+        theme.text = TextTokens {
+            text: "#3b3b3b".into(),
+            text_muted: "#616161".into(),
+            text_disabled: "#a0a0a0".into(),
+            text_inverse: "#ffffff".into(),
+        };
+        theme.accent = AccentTokens {
+            accent: "#005fb8".into(),
+            accent_hover: "#0258a8".into(),
+            accent_soft: "#e7f3ff".into(),
+        };
+        theme
+    }
+
+    pub fn dark_visual_studio() -> Self {
+        Self::palette_theme(
+            [
+                "#1e1e1e", "#2d2d30", "#252526", "#3e3e42", "#3e3e42", "#333337",
+            ],
+            ["#3f3f46", "#555555", "#007acc"],
+            ["#ffffff", "#d4d4d4", "#a0a0a0", "#1e1e1e"],
+            ["#007acc", "#1f8ad2", "#264f78"],
+            [
+                "#89d185", "#cca700", "#f14c4c", "#3794ff", "#f14c4c", "#e7b96a",
+            ],
+            ["#1e1e1e", "#ffffff", "#ffffff", "#264f78"],
+            [
+                "#569cd6", "#d69d85", "#b8d7a3", "#57a64a", "#dcdcaa", "#4ec9b0", "#d4d4d4",
+                "#d4d4d4",
+            ],
+        )
+    }
+
+    pub fn light_visual_studio() -> Self {
+        let mut theme = Self::palette_theme(
+            [
+                "#ffffff", "#f6f6f6", "#eeeeee", "#e8e8e8", "#e4e6f1", "#ffffff",
+            ],
+            ["#e0e0e0", "#c8c8c8", "#007acc"],
+            ["#000000", "#555555", "#a0a0a0", "#ffffff"],
+            ["#007acc", "#0062a3", "#e7f3ff"],
+            [
+                "#388a34", "#bf8803", "#e51400", "#1a85ff", "#e51400", "#895503",
+            ],
+            ["#ffffff", "#000000", "#000000", "#add6ff"],
+            [
+                "#0000ff", "#a31515", "#098658", "#008000", "#795e26", "#267f99", "#000000",
+                "#000000",
+            ],
+        );
+        theme.light_ansi();
+        theme
+    }
+
+    pub fn dark_high_contrast() -> Self {
+        let mut theme = Self::palette_theme(
+            [
+                "#000000", "#0a0a0a", "#1a1a1a", "#222222", "#333333", "#111111",
+            ],
+            ["#6fc3df", "#858585", "#f38518"],
+            ["#ffffff", "#d4d4d4", "#858585", "#000000"],
+            ["#6fc3df", "#9edbf0", "#1a3d4a"],
+            [
+                "#89d185", "#cca700", "#f14c4c", "#3794ff", "#f14c4c", "#e7b96a",
+            ],
+            ["#000000", "#ffffff", "#ffffff", "#264f78"],
+            [
+                "#569cd6", "#ce9178", "#b5cea8", "#6a9955", "#dcdcaa", "#4ec9b0", "#d4d4d4",
+                "#d4d4d4",
+            ],
+        );
+        theme.borders.focus_ring = "#f38518".into();
+        theme
+    }
+
+    pub fn light_high_contrast() -> Self {
+        let mut theme = Self::palette_theme(
+            [
+                "#ffffff", "#f8f8f8", "#f2f2f2", "#e8e8e8", "#e4e6f1", "#ffffff",
+            ],
+            ["#0f4a85", "#292929", "#0f4a85"],
+            ["#292929", "#555555", "#8a8a8a", "#ffffff"],
+            ["#0f4a85", "#0b3a6a", "#e7f3ff"],
+            [
+                "#0f7b0f", "#855f00", "#b5200d", "#1a5fb4", "#b5200d", "#855f00",
+            ],
+            ["#ffffff", "#292929", "#000000", "#add6ff"],
+            [
+                "#0000ff", "#a31515", "#098658", "#008000", "#795e26", "#267f99", "#000000",
+                "#000000",
+            ],
+        );
+        theme.light_ansi();
+        theme
+    }
+
+    pub fn monokai() -> Self {
+        Self::palette_theme(
+            [
+                "#272822", "#2e2e2a", "#3e3d32", "#3e3d32", "#49483e", "#272822",
+            ],
+            ["#464741", "#75715e", "#f8f8f0"],
+            ["#f8f8f2", "#a59f85", "#75715e", "#272822"],
+            ["#a6e22e", "#c4e971", "#2f3a1f"],
+            [
+                "#a6e22e", "#e6db74", "#f92672", "#66d9ef", "#f92672", "#e6db74",
+            ],
+            ["#272822", "#f8f8f2", "#f8f8f0", "#49483e"],
+            [
+                "#f92672", "#e6db74", "#ae81ff", "#75715e", "#a6e22e", "#66d9ef", "#f92672",
+                "#f8f8f2",
+            ],
+        )
+    }
+
+    pub fn monokai_dimmed() -> Self {
+        let mut theme = Self::monokai();
+        theme.surfaces = SurfaceTokens {
+            bg: "#1e1f1c".into(),
+            bg_elevated: "#272822".into(),
+            bg_overlay: "#2e2e2a".into(),
+            bg_hover: "#3e3d32".into(),
+            bg_active: "#49483e".into(),
+            bg_input: "#1e1f1c".into(),
+        };
+        theme.text.text = "#c5c5b5".into();
+        theme.text.text_muted = "#8f8f7f".into();
+        theme.text.text_inverse = "#1e1f1c".into();
+        theme
+    }
+
+    pub fn abyss() -> Self {
+        Self::palette_theme(
+            [
+                "#000c18", "#001225", "#071c33", "#0c2946", "#123457", "#001020",
+            ],
+            ["#12345a", "#245080", "#ffcc66"],
+            ["#c3d7ee", "#6688bb", "#3d5a8a", "#000c18"],
+            ["#2f8fd8", "#55a7e6", "#0c2946"],
+            [
+                "#22aa44", "#d4a05a", "#d9534f", "#33ccff", "#d9534f", "#ffdd66",
+            ],
+            ["#000c18", "#c3d7ee", "#ffcc66", "#12345a"],
+            [
+                "#4a9eff", "#22aa44", "#d4a05a", "#384887", "#ffdd66", "#33ccff", "#cccccc",
+                "#cccccc",
+            ],
+        )
+    }
+
+    pub fn kimbie_dark() -> Self {
+        Self::palette_theme(
+            [
+                "#221a0f", "#362712", "#3e2d16", "#4a361b", "#57401f", "#2c2113",
+            ],
+            ["#5e4523", "#84613d", "#d3af86"],
+            ["#d3af86", "#a58b6f", "#7a6248", "#221a0f"],
+            ["#f79a32", "#ffb85c", "#3b2a12"],
+            [
+                "#889b4a", "#f79a32", "#dc3958", "#7e602c", "#dc3958", "#f79a32",
+            ],
+            ["#221a0f", "#d3af86", "#d3af86", "#57401f"],
+            [
+                "#dc3958", "#889b4a", "#f79a32", "#a57a4c", "#f06431", "#7e602c", "#d3af86",
+                "#d3af86",
+            ],
+        )
+    }
+
+    pub fn quiet_light() -> Self {
+        let mut theme = Self::palette_theme(
+            [
+                "#f5f5f5", "#e9e9e9", "#e0e0e0", "#e8e8e8", "#e4e6f1", "#ffffff",
+            ],
+            ["#d8d8d8", "#b8b8b8", "#705697"],
+            ["#333333", "#777777", "#a0a0a0", "#ffffff"],
+            ["#705697", "#5b4580", "#ebe4f5"],
+            [
+                "#50a14f", "#c18401", "#e45649", "#4078f2", "#e45649", "#986801",
+            ],
+            ["#f5f5f5", "#333333", "#333333", "#cfe3ff"],
+            [
+                "#a626a4", "#50a14f", "#986801", "#a0a1a7", "#4078f2", "#c18401", "#0184bc",
+                "#383a42",
+            ],
+        );
+        theme.light_ansi();
+        theme
+    }
+
+    pub fn red() -> Self {
+        Self::palette_theme(
+            [
+                "#390000", "#3f0000", "#4a0000", "#580000", "#670000", "#330000",
+            ],
+            ["#6b0000", "#a00000", "#ff9d9d"],
+            ["#f8f8f8", "#c9a0a0", "#8a5a5a", "#390000"],
+            ["#ff6b6b", "#ff8c8c", "#5b0b0b"],
+            [
+                "#71be6b", "#e0c285", "#ff6b6b", "#6fb3d2", "#ff6b6b", "#e0c285",
+            ],
+            ["#390000", "#f8f8f8", "#ff9d9d", "#570000"],
+            [
+                "#ff9d9d", "#ffb86c", "#ffe48c", "#a77a7a", "#ffe48c", "#ff9d9d", "#f8f8f8",
+                "#f8f8f8",
+            ],
+        )
+    }
+
+    pub fn solarized_dark() -> Self {
+        Self::palette_theme(
+            [
+                "#002b36", "#073642", "#0a3f4c", "#0f4a58", "#155664", "#002b36",
+            ],
+            ["#0f4a58", "#586e75", "#b58900"],
+            ["#839496", "#657b83", "#4f636b", "#002b36"],
+            ["#268bd2", "#4aa3e0", "#073642"],
+            [
+                "#859900", "#b58900", "#dc322f", "#268bd2", "#dc322f", "#b58900",
+            ],
+            ["#002b36", "#839496", "#93a1a1", "#073642"],
+            [
+                "#859900", "#2aa198", "#d33682", "#586e75", "#268bd2", "#b58900", "#859900",
+                "#839496",
+            ],
+        )
+    }
+
+    pub fn solarized_light() -> Self {
+        let mut theme = Self::palette_theme(
+            [
+                "#fdf6e3", "#eee8d5", "#e6dfc8", "#ddd6bf", "#d3ccb4", "#fdf6e3",
+            ],
+            ["#d5ceb8", "#93a1a1", "#b58900"],
+            ["#657b83", "#839496", "#a9b0a8", "#fdf6e3"],
+            ["#268bd2", "#4aa3e0", "#e8f0d8"],
+            [
+                "#859900", "#b58900", "#dc322f", "#268bd2", "#dc322f", "#b58900",
+            ],
+            ["#fdf6e3", "#657b83", "#586e75", "#eee8d5"],
+            [
+                "#859900", "#2aa198", "#d33682", "#93a1a1", "#268bd2", "#b58900", "#859900",
+                "#657b83",
+            ],
+        );
+        theme.light_ansi();
+        theme
+    }
+
+    pub fn tomorrow_night_blue() -> Self {
+        Self::palette_theme(
+            [
+                "#002451", "#00346e", "#003f88", "#00448f", "#0050a8", "#001c3d",
+            ],
+            ["#003f7f", "#0060c0", "#ffc58f"],
+            ["#ffffff", "#a5b4cf", "#7a8fb5", "#002451"],
+            ["#99ffff", "#b8ffff", "#003f88"],
+            [
+                "#d1f1a9", "#ffc58f", "#ff9da4", "#bbdaff", "#ff9da4", "#ffc58f",
+            ],
+            ["#002451", "#ffffff", "#ffc58f", "#003f88"],
+            [
+                "#ffeead", "#d1f1a9", "#ffc58f", "#7285b7", "#ffe4b5", "#99ffff", "#ffffff",
+                "#ffffff",
+            ],
+        )
+    }
+
     pub fn builtin(name: &str) -> Option<Self> {
         match name {
             "Neema Black" => Some(Self::neema_black()),
             "Neema Midnight" => Some(Self::neema_midnight()),
             "Neema Solar" => Some(Self::neema_solar()),
             "Neema Light" => Some(Self::neema_light()),
+            "Dark+ (default dark)" => Some(Self::dark_plus()),
+            "Dark Modern" => Some(Self::dark_modern()),
+            "Light+ (default light)" => Some(Self::light_plus()),
+            "Light Modern" => Some(Self::light_modern()),
+            "Dark (Visual Studio)" => Some(Self::dark_visual_studio()),
+            "Light (Visual Studio)" => Some(Self::light_visual_studio()),
+            "Dark High Contrast" => Some(Self::dark_high_contrast()),
+            "Light High Contrast" => Some(Self::light_high_contrast()),
+            "Monokai" => Some(Self::monokai()),
+            "Monokai Dimmed" => Some(Self::monokai_dimmed()),
+            "Abyss" => Some(Self::abyss()),
+            "Kimbie Dark" => Some(Self::kimbie_dark()),
+            "Quiet Light" => Some(Self::quiet_light()),
+            "Red" => Some(Self::red()),
+            "Solarized Dark" => Some(Self::solarized_dark()),
+            "Solarized Light" => Some(Self::solarized_light()),
+            "Tomorrow Night Blue" => Some(Self::tomorrow_night_blue()),
             _ => None,
         }
     }
 
-    pub fn builtin_names() -> [&'static str; 4] {
-        [
+    pub fn builtin_names() -> Vec<&'static str> {
+        vec![
             "Neema Black",
             "Neema Midnight",
             "Neema Solar",
             "Neema Light",
+            "Dark+ (default dark)",
+            "Dark Modern",
+            "Light+ (default light)",
+            "Light Modern",
+            "Dark (Visual Studio)",
+            "Light (Visual Studio)",
+            "Dark High Contrast",
+            "Light High Contrast",
+            "Monokai",
+            "Monokai Dimmed",
+            "Abyss",
+            "Kimbie Dark",
+            "Quiet Light",
+            "Red",
+            "Solarized Dark",
+            "Solarized Light",
+            "Tomorrow Night Blue",
         ]
     }
 }
@@ -1849,6 +2310,8 @@ pub struct LayoutState {
     pub settings_tab: RwSignal<SettingsTab>,
     pub settings_snapshot: RwSignal<Option<WorkbenchLayout>>,
     pub palette_open: RwSignal<bool>,
+    pub theme_picker_open: RwSignal<bool>,
+    pub theme_picker_snapshot: RwSignal<Option<(String, ThemeTokens)>>,
     pub drag: RwSignal<Option<DragRegionState>>,
     pub maximized_region: RwSignal<Option<RegionId>>,
     pub active_floating: RwSignal<Option<RegionId>>,
@@ -1876,6 +2339,8 @@ impl LayoutState {
             settings_tab: RwSignal::new(SettingsTab::Appearance),
             settings_snapshot: RwSignal::new(None),
             palette_open: RwSignal::new(false),
+            theme_picker_open: RwSignal::new(false),
+            theme_picker_snapshot: RwSignal::new(None),
             drag: RwSignal::new(None),
             maximized_region: RwSignal::new(None),
             active_floating: RwSignal::new(None),
@@ -2531,6 +2996,40 @@ impl LayoutState {
 
     pub fn close_palette(self) {
         self.palette_open.set(false);
+    }
+
+    pub fn open_theme_picker(self) {
+        self.palette_open.set(false);
+        let current = self.layout.get_untracked();
+        self.theme_picker_snapshot
+            .set(Some((current.theme_name, current.theme)));
+        self.theme_picker_open.set(true);
+    }
+
+    pub fn preview_theme(self, name: &str) {
+        if let Some(tokens) = ThemeTokens::builtin(name) {
+            self.set_theme_tokens(tokens, name);
+        }
+    }
+
+    pub fn accept_theme_picker(self) {
+        let name = self
+            .layout
+            .with_untracked(|current| current.theme_name.clone());
+        self.theme_picker_snapshot.set(None);
+        self.theme_picker_open.set(false);
+        self.announce(format!("Color theme: {name}"));
+    }
+
+    pub fn cancel_theme_picker(self) {
+        if let Some((name, theme)) = self.theme_picker_snapshot.get_untracked() {
+            self.layout.update(|current| {
+                current.theme = theme;
+                current.theme_name = name;
+            });
+        }
+        self.theme_picker_open.set(false);
+        self.theme_picker_snapshot.set(None);
     }
 
     pub fn reduced_motion_ms(self, preferred: u16) -> u16 {

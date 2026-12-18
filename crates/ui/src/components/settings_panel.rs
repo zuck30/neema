@@ -467,9 +467,9 @@ pub fn SettingsPanel() -> impl IntoView {
                     <div class="settings-body">
                         <Show when=move || layout.settings_tab.get() == SettingsTab::Appearance>
                             <div class="settings-section">
-                                <h3 class="settings-section-title">"Theme"</h3>
+                                <h3 class="settings-section-title">"Color Theme"</h3>
                                 <label class="setting-row">
-                                    <span class="setting-label">"Built-in theme"</span>
+                                    <span class="setting-label">"Color theme"</span>
                                     <select
                                         class="setting-input"
                                         prop:value=move || {

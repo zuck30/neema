@@ -24,11 +24,15 @@ terminal colors are also pushed into xterm.js through `applyTerminalTheme` (them
 
 # built-in themes
 
-- `Neema Black` — current pure-black Oxanium default
-- `Neema Midnight` — blue-tinted surfaces
-- `Neema Solar` — warm dark surfaces
-- `Neema Light` — light surfaces and dark text
-- `Import…` — paste a versioned theme JSON in Appearance settings
+neema themes: `Neema Black`, `Neema Midnight`, `Neema Solar`, `Neema Light`.
+
+vscode built-in themes: `Dark+ (default dark)`, `Dark Modern`, `Light+ (default light)`, `Light Modern`, `Dark (Visual Studio)`, `Light (Visual Studio)`, `Dark High Contrast`, `Light High Contrast`, `Monokai`, `Monokai Dimmed`, `Abyss`, `Kimbie Dark`, `Quiet Light`, `Red`, `Solarized Dark`, `Solarized Light`, `Tomorrow Night Blue`.
+
+plus `Import…` for a versioned theme JSON in Appearance settings.
+
+## changing themes like vscode
+
+open the command palette with `⌘⇧P` and run `Preferences: Color Theme`. the quick-pick list supports type-to-filter, `↑`/`↓` to preview instantly, `Enter` or click to apply, and `Esc` to revert to the previous theme. the same full list is available under Settings → Appearance → Color theme (and Settings → Profiles / Advanced export flows keep the selected theme).
 
 # theme JSON schema
 

@@ -73,7 +73,7 @@ shortcuts that could conflict with full-screen terminal apps still skip while th
 
 # command palette
 
-`⌘⇧P` opens the palette with entries for opening settings, resetting layout, saving/loading a layout profile, showing/hiding each region and switching built-in themes.
+`⌘⇧P` opens the palette with entries for `Preferences: Color Theme`, opening settings, resetting layout, saving/loading a layout profile, showing/hiding each region and switching any built-in theme.
 
 # settings overlay
 
