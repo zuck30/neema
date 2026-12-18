@@ -939,10 +939,12 @@ code {
 .footer-heading {
   display: inline-block;
   margin-bottom: var(--spacing-md);
-  font-size: 0.7rem;
+  font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-links {
@@ -954,7 +956,9 @@ code {
 
 .footer-links a {
   color: var(--text-secondary);
-  font-size: 0.84rem;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-links a:hover {
