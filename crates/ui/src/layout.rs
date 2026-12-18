@@ -25,6 +25,7 @@ pub const DEFAULT_VIEWPORT_HEIGHT: f64 = 800.0;
 pub const FALLBACK_VIEWPORT_WIDTH: f64 = 1220.0;
 pub const FALLBACK_VIEWPORT_HEIGHT: f64 = 800.0;
 
+pub const DEFAULT_CORNER_RADIUS: u8 = 6;
 pub const MAX_CORNER_RADIUS: u8 = 16;
 pub const MAX_PANEL_GAP: u8 = 24;
 pub const MIN_UI_SCALE: f32 = 0.5;
@@ -276,7 +277,7 @@ impl Default for LayoutGlobal {
     fn default() -> Self {
         Self {
             density: Density::Normal,
-            corner_radius: 0,
+            corner_radius: DEFAULT_CORNER_RADIUS,
             panel_gap: 8,
             border_opacity: 1.0,
             font_family: "Oxanium".into(),
@@ -662,7 +663,7 @@ impl ThemeTokens {
                 shadow_lg: "0 8px 32px rgba(0, 0, 0, 0.45)".into(),
                 blur_surface: false,
                 transparency: 0.0,
-                corner_radius: 0,
+                corner_radius: DEFAULT_CORNER_RADIUS,
                 border_opacity: 1.0,
             },
             typography: TypographyTokens {
@@ -1959,17 +1960,31 @@ fn save_profiles_snapshot(profiles: &BTreeMap<String, WorkbenchLayout>) {
 
 fn load_layout_from_storage() -> WorkbenchLayout {
     let (width, height) = viewport_size();
-    let raw = storage().and_then(|storage| storage.get_item(LAYOUT_STORAGE_KEY).ok().flatten());
+    let store = storage();
+    let raw = store
+        .as_ref()
+        .and_then(|store| store.get_item(LAYOUT_STORAGE_KEY).ok().flatten());
     if let Some(text) = raw {
         if let Ok(layout) = parse_workbench_layout(&text) {
-            if let Ok(clamped) = layout.clamped(width, height) {
+            if let Ok(mut clamped) = layout.clamped(width, height) {
+                // One-time nudge for layouts saved while the default was flat.
+                if let Some(store) = store.as_ref() {
+                    let migration_key = "neema.corner-round.v1";
+                    if store.get_item(migration_key).ok().flatten().is_none() {
+                        if clamped.global.corner_radius == 0 {
+                            clamped.global.corner_radius = DEFAULT_CORNER_RADIUS;
+                            clamped.theme.effects.corner_radius = DEFAULT_CORNER_RADIUS;
+                        }
+                        let _ = store.set_item(migration_key, "1");
+                    }
+                }
                 return clamped;
             }
         }
     }
     // Migrate from the old fixed layout key when no v2 layout exists.
-    if let Some(legacy) = storage()
-        .and_then(|storage| storage.get_item(LEGACY_LAYOUT_STORAGE_KEY).ok().flatten())
+    if let Some(legacy) = store
+        .and_then(|store| store.get_item(LEGACY_LAYOUT_STORAGE_KEY).ok().flatten())
         .and_then(|text| serde_json::from_str::<LegacyLayout>(&text).ok())
     {
         if legacy.sidebar_width.is_finite() && legacy.panel_height.is_finite() {
