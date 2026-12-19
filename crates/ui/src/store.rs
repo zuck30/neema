@@ -102,6 +102,8 @@ pub struct EditorTab {
     pub error: Option<String>,
     pub size: u64,
     pub asset_kind: Option<AssetKind>,
+    /// Whether the tab is showing rendered markdown instead of the source.
+    pub preview: bool,
 }
 
 impl EditorTab {
@@ -118,6 +120,7 @@ impl EditorTab {
             error: None,
             size: 0,
             asset_kind: None,
+            preview: false,
         }
     }
 
@@ -134,6 +137,7 @@ impl EditorTab {
             error: None,
             size: 0,
             asset_kind: Some(kind),
+            preview: false,
         }
     }
 }
@@ -387,12 +391,15 @@ impl AppStore {
         self.recent_menu_open.set(false);
         let previous_folder_open = self.folder.get_untracked().is_some();
         let previous_session = self.session_id.get_untracked();
+        // Opening a folder shuts down the previous shell on the backend. Mark
+        // that session as ignored *before* the call so its exit event cannot be
+        // mistaken for the user quitting the shell and close the window.
+        if let Some(old_session) = previous_session {
+            self.ignored_session.set(Some(old_session));
+        }
         let result = tauri_api::open_folder(&path).await;
         match result {
             Ok(folder) => {
-                if let Some(old_session) = previous_session {
-                    self.ignored_session.set(Some(old_session));
-                }
                 self.session_id.set(None);
                 self.shell_status.set(ShellStatus::Idle);
                 if previous_folder_open || previous_session.is_some() {
@@ -430,6 +437,13 @@ impl AppStore {
                 Ok(())
             }
             Err(error) => {
+                // The backend only fails before replacing the old session, so
+                // it is still alive and should keep receiving output.
+                if previous_session.is_some()
+                    && self.ignored_session.get_untracked() == previous_session
+                {
+                    self.ignored_session.set(None);
+                }
                 self.busy.set(false);
                 Err(error)
             }
@@ -752,6 +766,35 @@ impl AppStore {
         self.terminal_maximized.set(false);
         self.editor.cursor_line.set(1);
         self.editor.cursor_col.set(1);
+    }
+
+    /// Whether the active tab is a markdown file that can be previewed.
+    pub fn active_tab_is_markdown(self) -> bool {
+        self.editor.active_tab.with_untracked(|tab| {
+            tab.as_ref()
+                .is_some_and(|tab| crate::markdown::is_markdown_path(&tab.path))
+        })
+    }
+
+    /// Flip the active markdown tab between source and rendered preview.
+    pub fn toggle_preview(self) {
+        let Some(active) = self.editor.active_path.get_untracked() else {
+            return;
+        };
+        let mut toggled = false;
+        let mut is_markdown = false;
+        self.editor.tabs.update(|tabs| {
+            if let Some(tab) = tabs.iter_mut().find(|tab| tab.path == active) {
+                is_markdown = crate::markdown::is_markdown_path(&tab.path);
+                if is_markdown && !tab.loading && tab.error.is_none() {
+                    tab.preview = !tab.preview;
+                    toggled = true;
+                }
+            }
+        });
+        if is_markdown && !toggled {
+            self.show_toast(ToastKind::Info, "preview is not ready yet");
+        }
     }
 
     pub fn close_tab(self, path: String) {

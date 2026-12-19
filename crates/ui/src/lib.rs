@@ -4,6 +4,7 @@ pub mod components;
 pub mod diagnostics;
 pub mod file_icons;
 pub mod layout;
+pub mod markdown;
 pub mod store;
 pub mod syntax;
 pub mod tauri_api;

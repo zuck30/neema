@@ -4,6 +4,7 @@ use wasm_bindgen::JsCast;
 use crate::bridge;
 use crate::diagnostics::DiagnosticSeverity;
 use crate::layout::{LayoutState, RegionId};
+use crate::markdown;
 use crate::store::{AppStore, AssetKind, EditorTab};
 use crate::syntax::Language;
 
@@ -24,8 +25,22 @@ pub fn EditorPane() -> impl IntoView {
     });
     let show_editor = Memo::new(move |_| {
         editor.active_tab.with(|tab| {
-            tab.as_ref()
-                .is_some_and(|tab| tab.asset_kind.is_none() && !tab.loading && tab.error.is_none())
+            tab.as_ref().is_some_and(|tab| {
+                tab.asset_kind.is_none()
+                    && !tab.loading
+                    && tab.error.is_none()
+                    && !(tab.preview && markdown::is_markdown_path(&tab.path))
+            })
+        })
+    });
+    let show_preview = Memo::new(move |_| {
+        editor.active_tab.with(|tab| {
+            tab.as_ref().is_some_and(|tab| {
+                tab.preview
+                    && !tab.loading
+                    && tab.error.is_none()
+                    && markdown::is_markdown_path(&tab.path)
+            })
         })
     });
 
@@ -47,6 +62,23 @@ pub fn EditorPane() -> impl IntoView {
                                 }}
                             </div>
                             <div class="tabs-actions">
+                                {move || {
+                                    let tab = editor.active_tab.get()?;
+                                    markdown::is_markdown_path(&tab.path).then(|| {
+                                        let preview = tab.preview;
+                                        view! {
+                                            <button
+                                                class="btn-ghost small preview-btn"
+                                                class:active=preview
+                                                disabled=tab.loading || tab.error.is_some()
+                                                on:click=move |_| store.toggle_preview()
+                                                title="Toggle markdown preview (⌘⇧V)"
+                                            >
+                                                {if preview { "Code" } else { "Preview" }}
+                                            </button>
+                                        }
+                                    })
+                                }}
                                 {move || {
                                     let tab = editor.active_tab.get()?;
                                     (tab.dirty || tab.saving).then(|| {
@@ -106,6 +138,12 @@ pub fn EditorPane() -> impl IntoView {
                                 .into_any(),
                         )
                     })
+                }}
+
+                {move || {
+                    show_preview
+                        .get()
+                        .then(|| view! { <MarkdownPreview /> })
                 }}
 
                 {move || {
@@ -289,6 +327,74 @@ fn AssetPreview(kind: AssetKind, path: String) -> impl IntoView {
             </div>
         }
         .into_any(),
+    }
+}
+
+#[component]
+fn MarkdownPreview() -> impl IntoView {
+    let store = expect_context::<AppStore>();
+    let html = Memo::new(move |_| {
+        store.editor.active_tab.with(|tab| {
+            let Some(tab) = tab.as_ref() else {
+                return String::new();
+            };
+            let path = tab.path.clone();
+            markdown::render(&tab.content, &mut |source| {
+                markdown_image_url(&path, source)
+            })
+        })
+    });
+    view! {
+        <div
+            class="markdown-preview"
+            tabindex="0"
+            aria-label="markdown preview"
+            inner_html=move || html.get()
+        ></div>
+    }
+}
+
+/// Turn an image source in a README into a URL the asset protocol can serve.
+fn markdown_image_url(markdown_path: &str, source: &str) -> String {
+    let source = source.trim();
+    if source.is_empty()
+        || source.starts_with("http://")
+        || source.starts_with("https://")
+        || source.starts_with("data:")
+        || source.starts_with("//")
+    {
+        return source.to_owned();
+    }
+    let directory = markdown_path
+        .rsplit_once('/')
+        .map(|(directory, _)| directory)
+        .unwrap_or("");
+    let joined = if directory.is_empty() {
+        source.to_owned()
+    } else {
+        format!("{directory}/{source}")
+    };
+    bridge::asset_url(&normalize_asset_path(&joined))
+}
+
+/// Resolve `.` and `..` segments so the asset path stays canonical.
+fn normalize_asset_path(path: &str) -> String {
+    let absolute = path.starts_with('/');
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    let joined = parts.join("/");
+    if absolute {
+        format!("/{joined}")
+    } else {
+        joined
     }
 }
 
@@ -481,5 +587,14 @@ mod tests {
         // "😀" is two UTF-16 code units and one char.
         assert_eq!(cursor_position("😀x", 2), (1, 2));
         assert_eq!(cursor_position("a\n😀", 4), (2, 2));
+    }
+
+    #[test]
+    fn normalizes_relative_asset_paths() {
+        assert_eq!(
+            normalize_asset_path("/repo/docs/../img/./a.png"),
+            "/repo/img/a.png"
+        );
+        assert_eq!(normalize_asset_path("a/b/../c.png"), "a/c.png");
     }
 }

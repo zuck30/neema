@@ -248,6 +248,14 @@ pub fn App() -> impl IntoView {
     }
 }
 
+/// Whether keyboard focus is inside the terminal pane.
+fn terminal_focused() -> bool {
+    web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.active_element())
+        .is_some_and(|element| element.closest(".terminal-pane").ok().flatten().is_some())
+}
+
 fn active_floating_region(layout: LayoutState) -> Option<RegionId> {
     if let Some(region) = layout.active_floating.get_untracked() {
         if layout.visible(region) && layout.floating(region) {
@@ -363,6 +371,18 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
     }
 
     if store.alternate_screen.get_untracked() {
+        return;
+    }
+
+    if key == "v" && shift {
+        // Keep paste-and-match-style working in the terminal; only toggle the
+        // preview when the terminal does not own the focus.
+        if !terminal_focused() && store.active_tab_is_markdown() {
+            event.prevent_default();
+            if !event.repeat() {
+                store.toggle_preview();
+            }
+        }
         return;
     }
 

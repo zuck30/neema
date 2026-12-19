@@ -23,7 +23,7 @@
 <table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
   <tr><th style="border: 1px solid #8b949e; padding: 8px;">what neema does</th></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">black vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel and status bar.</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col` and syntax coloring for common languages.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col`, markdown preview with `⌘⇧V` and syntax coloring for common languages.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">real integrated terminal that starts your login shell on a pty with `TERM=xterm-256color`, with resize, colors, mouse, bracketed paste and full-screen programs such as `vim`, `htop` or any cli agent.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">full-screen handoff: when a terminal app switches to the alternate screen buffer, the editor hides and all keys go straight to the pty until the app exits.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">lazy file explorer with macOS-style folder icons, vscode-icons language icons, new file and new folder actions, hidden files toggle and a refresh action.</td></tr>
@@ -161,6 +161,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘O</code></td><td style="border: 1px solid #8b949e; padding: 8px;">open folder</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧O</code></td><td style="border: 1px solid #8b949e; padding: 8px;">reopen last folder</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘S</code></td><td style="border: 1px solid #8b949e; padding: 8px;">save active editor tab</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧V</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle markdown preview for the active tab</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘B</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle explorer sidebar</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘J</code></td><td style="border: 1px solid #8b949e; padding: 8px;">maximize or restore terminal panel</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>
