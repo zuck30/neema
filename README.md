@@ -5,7 +5,7 @@
 # neema is a minimal rust workbench for files, code and cli agents.
 
 <p align="center">
-    <img src="assets/neema.webp" alt="neema workbench" width="800">
+    <img src="assets/mimo.webp" alt="neema workbench with the file explorer and a cli agent running in the terminal" width="800">
 </p>
 
 [![](https://img.shields.io/badge/github-zuck30%2Fneema-58a6ff?style=flat-square&labelColor=0d1117&logo=github&logoColor=58a6ff)](https://github.com/zuck30/neema)
@@ -45,6 +45,7 @@ customize layout, regions, profiles, shortcuts and advanced reset/export options
 
 <p>
 <img src="https://skillicons.dev/icons?i=rust,js,html,css,nodejs,npm,git,github,apple,bash,vscode&perline=11"/>
+<img src="icons/app-icon.png" alt="neema" width="48" height="48" />
 </p>
 
 <p>
