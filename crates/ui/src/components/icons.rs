@@ -22,6 +22,15 @@ pub fn ChevronDown() -> impl IntoView {
 }
 
 #[component]
+pub fn ChevronUp() -> impl IntoView {
+    view! {
+        <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 10 8 5.5 12.5 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    }
+}
+
+#[component]
 pub fn CloseIcon() -> impl IntoView {
     view! {
         <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

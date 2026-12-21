@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 use crate::layout::{LayoutState, RegionId, SettingsTab};
-use crate::store::AppStore;
+use crate::store::{AppStore, SidebarView};
 
 use super::region_header::RegionHeader;
 
@@ -10,17 +10,46 @@ pub fn ActivityBar() -> impl IntoView {
     let store = expect_context::<AppStore>();
     let layout = expect_context::<LayoutState>();
 
+    let toggle_view = move |view: SidebarView| {
+        if store.sidebar_view.get_untracked() == view {
+            layout.toggle_sidebar();
+            return;
+        }
+        match view {
+            SidebarView::Explorer => store.show_explorer(),
+            SidebarView::Search => store.show_search(),
+        }
+        if !layout.visible(RegionId::Explorer) {
+            layout.toggle_region(RegionId::Explorer);
+        }
+    };
+
     view! {
         <nav class="activitybar" aria-label="primary">
             <RegionHeader region=RegionId::ActivityBar label="Activity Bar" class="activity-grip" />
             <button
                 class="activity-btn"
-                class:active=move || layout.visible(RegionId::Explorer)
-                on:click=move |_| layout.toggle_sidebar()
+                class:active=move || {
+                    layout.visible(RegionId::Explorer)
+                        && store.sidebar_view.get() == SidebarView::Explorer
+                }
+                on:click=move |_| toggle_view(SidebarView::Explorer)
                 title="Explorer"
                 aria-label="toggle explorer"
             >
                 <img class="flaticon" src="/flaticon-explorer.png" alt="" />
+            </button>
+            <button
+                class="activity-btn"
+                class:active=move || {
+                    layout.visible(RegionId::Explorer)
+                        && store.sidebar_view.get() == SidebarView::Search
+                }
+                on:click=move |_| toggle_view(SidebarView::Search)
+                title="Search (⌘⇧F)"
+                aria-label="search files"
+            >
+                <img class="flaticon" src="/flaticon-search.png" alt="" />
             </button>
             <button
                 class="activity-btn"

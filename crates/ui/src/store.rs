@@ -35,6 +35,21 @@ pub enum NewEntryKind {
     Folder,
 }
 
+/// Which view the left sidebar is showing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SidebarView {
+    Explorer,
+    Search,
+}
+
+/// A match clicked in the search panel, waiting for its file to load.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingReveal {
+    pub path: String,
+    pub start: usize,
+    pub end: usize,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShellStatus {
     Idle,
@@ -142,6 +157,44 @@ impl EditorTab {
     }
 }
 
+/// Find and replace state for the editor's search widget.
+#[derive(Clone, Copy)]
+pub struct FindState {
+    pub open: RwSignal<bool>,
+    /// Whether the replace box is expanded below the find box.
+    pub replace: RwSignal<bool>,
+    pub query: RwSignal<String>,
+    pub replacement: RwSignal<String>,
+    /// Index of the match that is currently focused.
+    pub index: RwSignal<usize>,
+    /// Bumped whenever the find input should be focused and selected.
+    pub focus_seq: RwSignal<u32>,
+    /// Bumped when the focused match should be scrolled into view.
+    pub reveal: RwSignal<u32>,
+}
+
+impl FindState {
+    fn new() -> Self {
+        Self {
+            open: RwSignal::new(false),
+            replace: RwSignal::new(false),
+            query: RwSignal::new(String::new()),
+            replacement: RwSignal::new(String::new()),
+            index: RwSignal::new(0),
+            focus_seq: RwSignal::new(0),
+            reveal: RwSignal::new(0),
+        }
+    }
+
+    fn reset(self) {
+        self.open.set(false);
+        self.replace.set(false);
+        self.query.set(String::new());
+        self.replacement.set(String::new());
+        self.index.set(0);
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct EditorStore {
     pub tabs: RwSignal<Vec<EditorTab>>,
@@ -149,6 +202,43 @@ pub struct EditorStore {
     pub active_tab: Memo<Option<EditorTab>>,
     pub cursor_line: RwSignal<u32>,
     pub cursor_col: RwSignal<u32>,
+    pub find: FindState,
+}
+
+/// State for the project-wide search panel in the sidebar.
+#[derive(Clone, Copy)]
+pub struct SearchState {
+    pub query: RwSignal<String>,
+    pub replace: RwSignal<String>,
+    pub results: RwSignal<Option<tauri_api::SearchResult>>,
+    pub searching: RwSignal<bool>,
+    pub error: RwSignal<Option<String>>,
+    /// Guards against out-of-order responses while typing.
+    pub seq: RwSignal<u32>,
+    /// Bumped whenever the search input should be focused.
+    pub focus_seq: RwSignal<u32>,
+}
+
+impl SearchState {
+    fn new() -> Self {
+        Self {
+            query: RwSignal::new(String::new()),
+            replace: RwSignal::new(String::new()),
+            results: RwSignal::new(None),
+            searching: RwSignal::new(false),
+            error: RwSignal::new(None),
+            seq: RwSignal::new(0),
+            focus_seq: RwSignal::new(0),
+        }
+    }
+
+    fn reset(self) {
+        self.query.set(String::new());
+        self.replace.set(String::new());
+        self.results.set(None);
+        self.searching.set(false);
+        self.error.set(None);
+    }
 }
 
 impl EditorStore {
@@ -169,6 +259,7 @@ impl EditorStore {
             active_tab,
             cursor_line,
             cursor_col,
+            find: FindState::new(),
         }
     }
 
@@ -177,6 +268,7 @@ impl EditorStore {
         self.active_path.set(None);
         self.cursor_line.set(1);
         self.cursor_col.set(1);
+        self.find.reset();
     }
 
     pub fn has_dirty(self) -> bool {
@@ -201,6 +293,9 @@ pub struct AppStore {
     pub toast_seq: RwSignal<u32>,
     pub tree: TreeStore,
     pub editor: EditorStore,
+    pub search: SearchState,
+    pub sidebar_view: RwSignal<SidebarView>,
+    pub pending_reveal: RwSignal<Option<PendingReveal>>,
     pub sidebar_visible: RwSignal<bool>,
     pub terminal_maximized: RwSignal<bool>,
     pub session_id: RwSignal<Option<u64>>,
@@ -239,6 +334,9 @@ impl AppStore {
             toast_seq: RwSignal::new(0),
             tree: TreeStore::new(),
             editor: EditorStore::new(),
+            search: SearchState::new(),
+            sidebar_view: RwSignal::new(SidebarView::Explorer),
+            pending_reveal: RwSignal::new(None),
             sidebar_visible: RwSignal::new(true),
             terminal_maximized: RwSignal::new(false),
             session_id: RwSignal::new(None),
@@ -412,6 +510,8 @@ impl AppStore {
                 self.new_entry_name.set(String::new());
                 self.creating_entry.set(false);
                 self.editor.reset();
+                self.search.reset();
+                self.pending_reveal.set(None);
                 self.diagnostics.set(HashMap::new());
                 self.git_files.set(folder.git_files.clone());
                 self.shell_name.set(folder.shell.clone());
@@ -851,6 +951,134 @@ impl AppStore {
         self.set_diagnostics(active, diagnostics);
     }
 
+    /// Whether the active tab is an editable file that can be searched.
+    pub fn can_find_in_editor(self) -> bool {
+        self.editor.active_tab.with_untracked(|tab| {
+            tab.as_ref().is_some_and(|tab| {
+                tab.asset_kind.is_none() && !tab.loading && tab.error.is_none() && !tab.preview
+            })
+        })
+    }
+
+    /// Open the editor find widget, optionally with the replace box expanded.
+    pub fn open_find(self, replace: bool) {
+        if !self.can_find_in_editor() {
+            return;
+        }
+        let find = self.editor.find;
+        // Seed the query with the selected text, like vs code.
+        if let Some(selected) = self.selected_editor_text() {
+            if !selected.is_empty() && !selected.contains('\n') {
+                find.query.set(selected);
+            }
+        }
+        find.replace.set(replace);
+        find.open.set(true);
+        find.index.set(0);
+        find.focus_seq.update(|seq| *seq = seq.wrapping_add(1));
+    }
+
+    pub fn close_find(self) {
+        self.editor.find.open.set(false);
+        self.editor.find.replace.set(false);
+    }
+
+    /// Move the focused match forward or backward, wrapping around.
+    pub fn find_step(self, forward: bool) {
+        let matches = self.current_find_matches();
+        if matches.is_empty() {
+            return;
+        }
+        let len = matches.len();
+        let index = self.editor.find.index.get_untracked() % len;
+        let next = if forward {
+            (index + 1) % len
+        } else {
+            (index + len - 1) % len
+        };
+        self.editor.find.index.set(next);
+        self.editor
+            .find
+            .reveal
+            .update(|seq| *seq = seq.wrapping_add(1));
+    }
+
+    /// Replace the focused match and keep the next one in focus.
+    pub fn replace_current(self) {
+        let matches = self.current_find_matches();
+        if matches.is_empty() {
+            return;
+        }
+        let len = matches.len();
+        let index = self.editor.find.index.get_untracked() % len;
+        let replacement = self.editor.find.replacement.get_untracked();
+        let Some(content) = self.active_editor_content() else {
+            return;
+        };
+        let updated = replace_ranges(&content, &[matches[index]], &replacement);
+        self.set_editor_content(updated);
+        self.editor.find.index.set(index);
+        self.editor
+            .find
+            .reveal
+            .update(|seq| *seq = seq.wrapping_add(1));
+    }
+
+    /// Replace every match in the active tab.
+    pub fn replace_all(self) {
+        let matches = self.current_find_matches();
+        if matches.is_empty() {
+            return;
+        }
+        let replacement = self.editor.find.replacement.get_untracked();
+        let Some(content) = self.active_editor_content() else {
+            return;
+        };
+        let updated = replace_ranges(&content, &matches, &replacement);
+        self.set_editor_content(updated);
+        self.editor.find.index.set(0);
+        self.editor
+            .find
+            .reveal
+            .update(|seq| *seq = seq.wrapping_add(1));
+    }
+
+    fn active_editor_content(self) -> Option<String> {
+        self.editor
+            .active_tab
+            .with_untracked(|tab| tab.as_ref().map(|tab| tab.content.clone()))
+    }
+
+    fn current_find_matches(self) -> Vec<(usize, usize)> {
+        let find = self.editor.find;
+        let query = find.query.get_untracked();
+        let match_case = smart_case(&query);
+        self.active_editor_content()
+            .map(|content| find_matches(&content, &query, match_case))
+            .unwrap_or_default()
+    }
+
+    /// Text selected in the editor textarea, if it currently has focus.
+    fn selected_editor_text(self) -> Option<String> {
+        let document = web_sys::window()?.document()?;
+        let area = document
+            .active_element()?
+            .dyn_into::<web_sys::HtmlTextAreaElement>()
+            .ok()?;
+        if !area.class_list().contains("editor-textarea") {
+            return None;
+        }
+        let start = area.selection_start().ok().flatten()?;
+        let end = area.selection_end().ok().flatten()?;
+        if end <= start {
+            return None;
+        }
+        let content = self.active_editor_content()?;
+        let start = utf16_to_byte(&content, start);
+        let end = utf16_to_byte(&content, end);
+        content.get(start..end).map(str::to_owned)
+    }
+
     pub fn save_file(self) {
         let Some(active) = self.editor.active_path.get_untracked() else {
             return;
@@ -914,6 +1142,134 @@ impl AppStore {
         self.sidebar_visible.update(|visible| *visible = !*visible);
     }
 
+    pub fn show_search(self) {
+        self.sidebar_view.set(SidebarView::Search);
+        self.sidebar_visible.set(true);
+        self.search
+            .focus_seq
+            .update(|seq| *seq = seq.wrapping_add(1));
+    }
+
+    pub fn show_explorer(self) {
+        self.sidebar_view.set(SidebarView::Explorer);
+    }
+
+    /// Run the project-wide search for the current query.
+    pub fn run_search(self) {
+        let query = self.search.query.get_untracked();
+        let seq = self.search.seq.get_untracked().wrapping_add(1);
+        self.search.seq.set(seq);
+        if query.is_empty() {
+            self.search.results.set(None);
+            self.search.searching.set(false);
+            self.search.error.set(None);
+            return;
+        }
+        if self.folder.get_untracked().is_none() {
+            return;
+        }
+        let match_case = smart_case(&query);
+        self.search.searching.set(true);
+        spawn_local(async move {
+            match tauri_api::search_files(&query, match_case).await {
+                Ok(result) => {
+                    if self.search.seq.get_untracked() != seq {
+                        return;
+                    }
+                    self.search.searching.set(false);
+                    self.search.results.set(Some(result));
+                    self.search.error.set(None);
+                }
+                Err(error) => {
+                    if self.search.seq.get_untracked() != seq {
+                        return;
+                    }
+                    self.search.searching.set(false);
+                    self.search.error.set(Some(error.message));
+                }
+            }
+        });
+    }
+
+    /// Open a file from the search results and select the clicked match.
+    pub fn reveal_search_match(self, path: String, start: usize, end: usize) {
+        self.pending_reveal.set(Some(PendingReveal {
+            path: path.clone(),
+            start,
+            end,
+        }));
+        self.open_file(path);
+    }
+
+    /// Replace every search match in the folder on disk.
+    pub fn replace_in_files(self) {
+        let query = self.search.query.get_untracked();
+        if query.is_empty() {
+            return;
+        }
+        let Some(results) = self.search.results.get_untracked() else {
+            return;
+        };
+        if results.total_matches == 0 {
+            return;
+        }
+        if !confirm(&format!(
+            "Replace {} matches in {} files on disk?",
+            results.total_matches,
+            results.files.len()
+        )) {
+            return;
+        }
+        let replacement = self.search.replace.get_untracked();
+        let match_case = smart_case(&query);
+        spawn_local(async move {
+            match tauri_api::replace_files(&query, &replacement, match_case).await {
+                Ok(result) => {
+                    self.show_toast(
+                        ToastKind::Success,
+                        format!(
+                            "Replaced {} matches in {} files",
+                            result.replacements, result.files_changed
+                        ),
+                    );
+                    self.reload_changed_tabs(result.changed_paths);
+                    self.run_search();
+                }
+                Err(error) => self.show_toast(ToastKind::Error, error.message),
+            }
+        });
+    }
+
+    /// Re-read clean tabs whose files were rewritten by a replace.
+    fn reload_changed_tabs(self, paths: Vec<String>) {
+        for path in paths {
+            let dirty = self.editor.tabs.with_untracked(|tabs| {
+                tabs.iter()
+                    .find(|tab| tab.path == path)
+                    .map(|tab| tab.dirty)
+            });
+            match dirty {
+                // Keep unsaved edits rather than clobbering them.
+                Some(true) => continue,
+                Some(false) => {}
+                None => continue,
+            }
+            spawn_local(async move {
+                if let Ok(file) = tauri_api::read_file(&path).await {
+                    self.editor.tabs.update(|tabs| {
+                        if let Some(tab) = tabs.iter_mut().find(|tab| tab.path == file.path) {
+                            tab.content = file.content.clone();
+                            tab.original = file.content;
+                            tab.dirty = false;
+                            tab.error = None;
+                            tab.loading = false;
+                        }
+                    });
+                }
+            });
+        }
+    }
+
     pub fn toggle_terminal_maximized(self) {
         self.terminal_maximized
             .update(|maximized| *maximized = !*maximized);
@@ -937,4 +1293,123 @@ fn confirm(message: &str) -> bool {
     web_sys::window()
         .and_then(|window| window.confirm_with_message(message).ok())
         .unwrap_or(true)
+}
+
+/// Case-sensitive search only when the query contains an uppercase letter.
+pub fn smart_case(query: &str) -> bool {
+    query.chars().any(char::is_uppercase)
+}
+
+/// Byte ranges of every occurrence of `query` in `content`, left to right.
+pub fn find_matches(content: &str, query: &str, match_case: bool) -> Vec<(usize, usize)> {
+    if query.is_empty() {
+        return Vec::new();
+    }
+    if match_case {
+        return content
+            .match_indices(query)
+            .map(|(start, found)| (start, start + found.len()))
+            .collect();
+    }
+    let query_chars: Vec<char> = query.chars().collect();
+    let chars: Vec<(usize, char)> = content.char_indices().collect();
+    let mut matches = Vec::new();
+    let mut index = 0;
+    while index + query_chars.len() <= chars.len() {
+        let is_match = query_chars
+            .iter()
+            .zip(&chars[index..index + query_chars.len()])
+            .all(|(query, (_, found))| chars_eq_ignore_case(*query, *found));
+        if is_match {
+            let start = chars[index].0;
+            let end = chars
+                .get(index + query_chars.len())
+                .map(|(offset, _)| *offset)
+                .unwrap_or(content.len());
+            matches.push((start, end));
+            index += query_chars.len();
+        } else {
+            index += 1;
+        }
+    }
+    matches
+}
+
+fn chars_eq_ignore_case(a: char, b: char) -> bool {
+    a == b || a.to_lowercase().eq(b.to_lowercase())
+}
+
+/// UTF-16 code unit offset for a byte offset into `content`.
+pub fn utf16_offset(content: &str, byte_offset: usize) -> u32 {
+    let slice = content.get(..byte_offset).unwrap_or(content);
+    u32::try_from(slice.encode_utf16().count()).unwrap_or(u32::MAX)
+}
+
+/// Byte offset for a UTF-16 code unit offset into `content`.
+pub fn utf16_to_byte(content: &str, offset: u32) -> usize {
+    let mut units = 0_u32;
+    for (byte, character) in content.char_indices() {
+        if units >= offset {
+            return byte;
+        }
+        units += character.len_utf16() as u32;
+    }
+    content.len()
+}
+
+/// Splice `replacement` over each byte range, right to left so offsets stay valid.
+pub fn replace_ranges(content: &str, ranges: &[(usize, usize)], replacement: &str) -> String {
+    let mut updated = content.to_owned();
+    for &(start, end) in ranges.iter().rev() {
+        if start <= end && end <= updated.len() {
+            updated.replace_range(start..end, replacement);
+        }
+    }
+    updated
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn find_matches_is_case_sensitive_on_request() {
+        let content = "let Foo = foo;";
+        assert_eq!(
+            find_matches(content, "foo", true),
+            vec![(10, 13)],
+            "only the lowercase foo matches"
+        );
+        assert_eq!(find_matches(content, "foo", false), vec![(4, 7), (10, 13)]);
+    }
+
+    #[test]
+    fn find_matches_handles_unicode_and_empty_queries() {
+        assert!(find_matches("hello", "", false).is_empty());
+        let content = "héllo héllo";
+        let matches = find_matches(content, "HÉ", false);
+        assert_eq!(matches.len(), 2);
+        assert_eq!(&content[matches[0].0..matches[0].1], "hé");
+    }
+
+    #[test]
+    fn utf16_offsets_round_trip_surrogates() {
+        let content = "a😀b\nc";
+        // 😀 is two UTF-16 units and four utf-8 bytes.
+        assert_eq!(utf16_offset(content, 0), 0);
+        assert_eq!(utf16_offset(content, 1), 1);
+        assert_eq!(utf16_offset(content, 5), 3);
+        assert_eq!(utf16_to_byte(content, 0), 0);
+        assert_eq!(utf16_to_byte(content, 3), 5);
+        assert_eq!(utf16_to_byte(content, 99), content.len());
+    }
+
+    #[test]
+    fn replace_ranges_keeps_offsets_valid() {
+        let content = "one two one two";
+        let matches = find_matches(content, "one", true);
+        assert_eq!(replace_ranges(content, &matches, "1"), "1 two 1 two");
+        assert_eq!(replace_ranges(content, &matches[..1], ""), " two one two");
+        assert_eq!(replace_ranges(content, &[], "x"), content);
+    }
 }

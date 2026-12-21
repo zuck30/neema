@@ -6,6 +6,7 @@ pub mod floating_window;
 pub mod icons;
 pub mod region_header;
 pub mod resize_handle;
+pub mod search_panel;
 pub mod settings_panel;
 pub mod status_bar;
 pub mod terminal_pane;

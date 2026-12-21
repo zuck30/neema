@@ -140,11 +140,11 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>editor</strong></td>
-    <td style="border: 1px solid #8b949e; padding: 8px;">keeps multiple tabs with their own unsaved contents, highlights rust, typescript, javascript, json, css, html, markdown, python, shell and go, previews images, videos and audio in tabs, confirms before closing dirty tabs, and saves with `⌘S`</td>
+    <td style="border: 1px solid #8b949e; padding: 8px;">keeps multiple tabs with their own unsaved contents, highlights rust, typescript, javascript, json, css, html, markdown, python, shell and go, previews images, videos and audio in tabs, confirms before closing dirty tabs, finds and replaces with `⌘F` (all matches highlighted, case toggle, replace one or all), and saves with `⌘S`</td>
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>terminal</strong></td>
-    <td style="border: 1px solid #8b949e; padding: 8px;">runs the login shell from `$SHELL` on a real pty, forwards binary-safe base64 bytes to xterm.js, coalesces resize events in one animation frame, clears with `⌘K`, maximizes with `⌘J`, and hands the whole workspace to full-screen apps</td>
+    <td style="border: 1px solid #8b949e; padding: 8px;">runs the login shell from `$SHELL` on a real pty, shows the shell name (for example `zsh`) next to the terminal icon in the panel strip, forwards binary-safe base64 bytes to xterm.js, coalesces resize events in one animation frame, clears with `⌘K`, maximizes with `⌘J`, and hands the whole workspace to full-screen apps</td>
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>watcher</strong></td>
@@ -165,7 +165,9 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧V</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle markdown preview for the active tab</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘B</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle explorer sidebar</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘J</code></td><td style="border: 1px solid #8b949e; padding: 8px;">maximize or restore terminal panel</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">find in the active editor file (⇧Enter / Enter step matches, Esc closes)</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⌥F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">find and replace in the active editor file</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘`</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘K</code></td><td style="border: 1px solid #8b949e; padding: 8px;">clear terminal viewport when not in a full-screen app</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧P</code></td><td style="border: 1px solid #8b949e; padding: 8px;">open command palette (run <code>Preferences: Color Theme</code> to switch themes)</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘,</code></td><td style="border: 1px solid #8b949e; padding: 8px;">open workbench settings</td></tr>

@@ -5,6 +5,7 @@ pub mod files;
 pub mod git;
 pub mod paths;
 pub mod pty;
+pub mod search;
 pub mod state;
 pub mod tree;
 pub mod watch;
@@ -51,6 +52,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             commands::open_folder,
             commands::git_status,
             commands::list_dir,
+            commands::search_files,
+            commands::replace_files,
             commands::read_file,
             commands::write_file,
             commands::create_entry,

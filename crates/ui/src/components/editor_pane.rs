@@ -5,10 +5,14 @@ use crate::bridge;
 use crate::diagnostics::DiagnosticSeverity;
 use crate::layout::{LayoutState, RegionId};
 use crate::markdown;
-use crate::store::{AppStore, AssetKind, EditorTab};
-use crate::syntax::Language;
+use crate::store::{
+    find_matches, smart_case, utf16_offset, AppStore, AssetKind, EditorTab, FindState,
+};
+use crate::syntax::{Language, Token};
 
-use super::icons::{ChevronRight, CloseIcon, ErrorIcon, FileIcon, SaveIcon};
+use super::icons::{
+    ChevronDown, ChevronRight, ChevronUp, CloseIcon, ErrorIcon, FileIcon, SaveIcon,
+};
 use super::region_header::RegionHeader;
 
 #[component]
@@ -408,8 +412,9 @@ fn EmptyEditor() -> impl IntoView {
             <div class="editor-empty-keys">
                 <span><kbd>"⌘O"</kbd>" open folder"</span>
                 <span><kbd>"⌘S"</kbd>" save file"</span>
+                <span><kbd>"⌘F"</kbd>" find in file"</span>
                 <span><kbd>"⌘B"</kbd>" toggle explorer"</span>
-                <span><kbd>"⌘F"</kbd>" focus terminal"</span>
+                <span><kbd>"⌘`"</kbd>" focus terminal"</span>
             </div>
         </div>
     }
@@ -419,6 +424,7 @@ fn EmptyEditor() -> impl IntoView {
 fn EditorCode() -> impl IntoView {
     let store = expect_context::<AppStore>();
     let editor = store.editor;
+    let find = editor.find;
     let scroll_top = RwSignal::new(0.0_f64);
     let scroll_left = RwSignal::new(0.0_f64);
     let textarea_ref = NodeRef::<leptos::html::Textarea>::new();
@@ -451,6 +457,31 @@ fn EditorCode() -> impl IntoView {
         })
     };
 
+    let match_ranges = Memo::new(move |_| {
+        if !find.open.get() {
+            return Vec::new();
+        }
+        let query = find.query.get();
+        if query.is_empty() {
+            return Vec::new();
+        }
+        let match_case = smart_case(&query);
+        editor.active_tab.with(|tab| {
+            tab.as_ref()
+                .map(|tab| find_matches(&tab.content, &query, match_case))
+                .unwrap_or_default()
+        })
+    });
+
+    let current_match = Memo::new(move |_| {
+        let matches = match_ranges.get();
+        if matches.is_empty() {
+            return None;
+        }
+        let index = find.index.get() % matches.len();
+        matches.get(index).copied()
+    });
+
     let current_line_style = move || {
         let line = f64::from(editor.cursor_line.get().max(1));
         let top = 12.0 + (line - 1.0) * 20.0 - scroll_top.get();
@@ -465,6 +496,78 @@ fn EditorCode() -> impl IntoView {
             area.set_scroll_top(0);
             area.set_scroll_left(0);
         }
+    });
+
+    // Select the focused match in the textarea and scroll it into view. This
+    // runs only on explicit find actions so typing in the editor is not
+    // interrupted by the selection jumping around.
+    Effect::new(move |_| {
+        let _ = find.open.get();
+        let _ = find.query.get();
+        let _ = find.index.get();
+        let _ = find.reveal.get();
+        let _ = editor.active_path.get();
+        if !find.open.get_untracked() {
+            return;
+        }
+        let Some((start, end)) = current_match.get_untracked() else {
+            return;
+        };
+        let Some(area) = textarea_ref.get() else {
+            return;
+        };
+        let content = editor.active_tab.with_untracked(|tab| {
+            tab.as_ref()
+                .map(|tab| tab.content.clone())
+                .unwrap_or_default()
+        });
+        let _ =
+            area.set_selection_range(utf16_offset(&content, start), utf16_offset(&content, end));
+        let line = content
+            .get(..start)
+            .map(|prefix| prefix.matches('\n').count())
+            .unwrap_or(0);
+        let viewport = f64::from(area.client_height());
+        let max_top = f64::from(area.scroll_height() - area.client_height()).max(0.0);
+        let target = (line as f64 * 20.0 - viewport / 2.0).clamp(0.0, max_top);
+        area.set_scroll_top(target as i32);
+        area.set_scroll_left(0);
+        scroll_top.set(target);
+        scroll_left.set(0.0);
+    });
+
+    // Jump to a match clicked in the search panel once its file has loaded.
+    Effect::new(move |_| {
+        let Some(target) = store.pending_reveal.get() else {
+            return;
+        };
+        let Some(tab) = editor.active_tab.get() else {
+            return;
+        };
+        if tab.path != target.path || tab.loading || tab.error.is_some() {
+            return;
+        }
+        let Some(area) = textarea_ref.get() else {
+            return;
+        };
+        let content = tab.content;
+        let start = clamp_boundary(&content, target.start);
+        let end = clamp_boundary(&content, target.end).max(start);
+        let _ =
+            area.set_selection_range(utf16_offset(&content, start), utf16_offset(&content, end));
+        let line = content
+            .get(..start)
+            .map(|prefix| prefix.matches('\n').count())
+            .unwrap_or(0);
+        let viewport = f64::from(area.client_height());
+        let max_top = f64::from(area.scroll_height() - area.client_height()).max(0.0);
+        let target_top = (line as f64 * 20.0 - viewport / 2.0).clamp(0.0, max_top);
+        area.set_scroll_top(target_top as i32);
+        area.set_scroll_left(0);
+        scroll_top.set(target_top);
+        scroll_left.set(0.0);
+        store.pending_reveal.set(None);
+        let _ = area.focus();
     });
 
     let on_scroll = move |event: web_sys::Event| {
@@ -497,19 +600,7 @@ fn EditorCode() -> impl IntoView {
                     aria-hidden="true"
                     style=move || format!("transform: translate({}px, {}px)", -scroll_left.get(), -scroll_top.get())
                 >
-                    {move || {
-                        tokens
-                            .get()
-                            .into_iter()
-                            .map(|token| {
-                                if token.class.is_empty() {
-                                    view! { <span>{token.text}</span> }.into_any()
-                                } else {
-                                    view! { <span class=token.class>{token.text}</span> }.into_any()
-                                }
-                            })
-                            .collect_view()
-                    }}
+                    {move || render_tokens(tokens.get(), &match_ranges.get(), current_match.get())}
                 </pre>
                 <textarea
                     node_ref=textarea_ref
@@ -534,8 +625,293 @@ fn EditorCode() -> impl IntoView {
                     on:click=move |_| refresh_cursor()
                 ></textarea>
             </div>
+            <FindWidget textarea_ref=textarea_ref />
         </div>
     }
+}
+
+/// Render syntax tokens, wrapping find matches so they show through the
+/// transparent textarea above.
+fn render_tokens(
+    tokens: Vec<Token>,
+    matches: &[(usize, usize)],
+    current: Option<(usize, usize)>,
+) -> AnyView {
+    let mut views: Vec<AnyView> = Vec::new();
+    let mut position = 0;
+    for token in tokens {
+        let token_start = position;
+        let token_end = position + token.text.len();
+        position = token_end;
+        let mut cursor = token_start;
+        // Matches are sorted and never overlap, so skip everything that ends
+        // before this token and stop at the first match starting after it.
+        let first = matches.partition_point(|&(_, end)| end <= token_start);
+        for &(match_start, match_end) in &matches[first..] {
+            if match_start >= token_end {
+                break;
+            }
+            let start = match_start.max(token_start);
+            let end = match_end.min(token_end);
+            if start > cursor {
+                push_token_span(
+                    &mut views,
+                    token.class,
+                    &token.text[cursor - token_start..start - token_start],
+                );
+            }
+            push_match_mark(
+                &mut views,
+                &token.text[start - token_start..end - token_start],
+                current == Some((match_start, match_end)),
+            );
+            cursor = end;
+        }
+        if cursor < token_end {
+            push_token_span(&mut views, token.class, &token.text[cursor - token_start..]);
+        }
+    }
+    views.collect_view().into_any()
+}
+
+fn push_token_span(views: &mut Vec<AnyView>, class: &'static str, text: &str) {
+    if text.is_empty() {
+        return;
+    }
+    let text = text.to_owned();
+    if class.is_empty() {
+        views.push(view! { <span>{text}</span> }.into_any());
+    } else {
+        views.push(view! { <span class=class>{text}</span> }.into_any());
+    }
+}
+
+fn push_match_mark(views: &mut Vec<AnyView>, text: &str, current: bool) {
+    if text.is_empty() {
+        return;
+    }
+    let text = text.to_owned();
+    let class = if current {
+        "find-hit current"
+    } else {
+        "find-hit"
+    };
+    views.push(view! { <mark class=class>{text}</mark> }.into_any());
+}
+
+#[component]
+fn FindWidget(textarea_ref: NodeRef<leptos::html::Textarea>) -> impl IntoView {
+    let store = expect_context::<AppStore>();
+    let find: FindState = store.editor.find;
+    let find_input_ref = NodeRef::<leptos::html::Input>::new();
+    let replace_input_ref = NodeRef::<leptos::html::Input>::new();
+
+    let matches = Memo::new(move |_| {
+        let query = find.query.get();
+        if query.is_empty() {
+            return Vec::new();
+        }
+        let match_case = smart_case(&query);
+        store.editor.active_tab.with(|tab| {
+            tab.as_ref()
+                .map(|tab| find_matches(&tab.content, &query, match_case))
+                .unwrap_or_default()
+        })
+    });
+
+    let count_label = Memo::new(move |_| {
+        if find.query.get().is_empty() {
+            return String::new();
+        }
+        let matches = matches.get();
+        if matches.is_empty() {
+            return "No results".to_owned();
+        }
+        let index = find.index.get() % matches.len();
+        format!("{} of {}", index + 1, matches.len())
+    });
+
+    // Focus and select the find input whenever the widget opens or ⌘F repeats.
+    Effect::new(move |_| {
+        let open = find.open.get();
+        let _ = find.focus_seq.get();
+        if !open {
+            return;
+        }
+        if let Some(input) = find_input_ref.get() {
+            let query = find.query.get_untracked();
+            if input.value() != query {
+                input.set_value(&query);
+            }
+            let _ = input.focus();
+            input.select();
+        }
+    });
+
+    // Mirror the replace text into its input when the box expands.
+    Effect::new(move |_| {
+        if !find.replace.get() {
+            return;
+        }
+        if let Some(input) = replace_input_ref.get() {
+            let replacement = find.replacement.get_untracked();
+            if input.value() != replacement {
+                input.set_value(&replacement);
+            }
+        }
+    });
+
+    let close = move || {
+        store.close_find();
+        if let Some(area) = textarea_ref.get() {
+            let _ = area.focus();
+        }
+    };
+
+    let on_find_keydown = move |event: web_sys::KeyboardEvent| match event.key().as_str() {
+        "Enter" => {
+            event.prevent_default();
+            store.find_step(!event.shift_key());
+        }
+        "Escape" => {
+            event.prevent_default();
+            event.stop_propagation();
+            close();
+        }
+        _ => {}
+    };
+
+    let on_replace_keydown = move |event: web_sys::KeyboardEvent| match event.key().as_str() {
+        "Enter" => {
+            event.prevent_default();
+            if event.meta_key() {
+                store.replace_all();
+            } else {
+                store.replace_current();
+            }
+        }
+        "Escape" => {
+            event.prevent_default();
+            event.stop_propagation();
+            close();
+        }
+        _ => {}
+    };
+
+    view! {
+        <div
+            class="find-widget"
+            class:open=move || find.open.get()
+            role="search"
+            aria-label="find and replace"
+        >
+            <div class="find-row">
+                <div class="find-field">
+                    <img class="flaticon" src="/flaticon-search.png" alt="" />
+                    <input
+                        node_ref=find_input_ref
+                        class="find-input"
+                        placeholder="Find"
+                        spellcheck="false"
+                        autocomplete="off"
+                        aria-label="find"
+                        on:input=move |event| {
+                            find.query.set(input_value(&event));
+                            find.index.set(0);
+                        }
+                        on:keydown=on_find_keydown
+                    />
+                    <span class="find-count">{move || count_label.get()}</span>
+                </div>
+                <div class="find-actions">
+                    <button
+                        class="find-btn"
+                        title="Previous Match (⇧Enter)"
+                        aria-label="previous match"
+                        on:click=move |_| store.find_step(false)
+                    >
+                        <ChevronUp />
+                    </button>
+                    <button
+                        class="find-btn"
+                        title="Next Match (Enter)"
+                        aria-label="next match"
+                        on:click=move |_| store.find_step(true)
+                    >
+                        <ChevronDown />
+                    </button>
+                    <button
+                        class="find-btn find-toggle"
+                        class:active=move || find.replace.get()
+                        title="Toggle Replace (⌘⌥F)"
+                        aria-label="toggle replace"
+                        on:click=move |_| find.replace.update(|value| *value = !*value)
+                    >
+                        <ChevronRight />
+                    </button>
+                    <button
+                        class="find-btn"
+                        title="Close (Esc)"
+                        aria-label="close find"
+                        on:click=move |_| close()
+                    >
+                        <CloseIcon />
+                    </button>
+                </div>
+            </div>
+            <div class="find-row" class:collapsed=move || !find.replace.get()>
+                <div class="find-field">
+                    <img class="flaticon" src="/flaticon-apply.png" alt="" />
+                    <input
+                        node_ref=replace_input_ref
+                        class="find-input"
+                        placeholder="Replace"
+                        spellcheck="false"
+                        autocomplete="off"
+                        aria-label="replace"
+                        on:input=move |event| {
+                            find.replacement.set(input_value(&event));
+                        }
+                        on:keydown=on_replace_keydown
+                    />
+                </div>
+                <div class="find-actions">
+                    <button
+                        class="find-btn"
+                        title="Replace (Enter)"
+                        aria-label="replace"
+                        on:click=move |_| store.replace_current()
+                    >
+                        <img class="flaticon" src="/flaticon-apply.png" alt="" />
+                    </button>
+                    <button
+                        class="find-btn find-btn-wide"
+                        title="Replace All (⌘Enter)"
+                        on:click=move |_| store.replace_all()
+                    >
+                        "All"
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+fn input_value(event: &web_sys::Event) -> String {
+    event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+        .map(|input| input.value())
+        .unwrap_or_default()
+}
+
+/// Clamp a byte offset to the nearest char boundary at or below it.
+fn clamp_boundary(content: &str, offset: usize) -> usize {
+    let mut offset = offset.min(content.len());
+    while !content.is_char_boundary(offset) {
+        offset -= 1;
+    }
+    offset
 }
 
 fn update_cursor(store: AppStore, area: &web_sys::HtmlTextAreaElement) {

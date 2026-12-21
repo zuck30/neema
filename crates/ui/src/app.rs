@@ -7,6 +7,7 @@ use crate::components::editor_pane::EditorPane;
 use crate::components::file_tree::FileTree;
 use crate::components::floating_window::FloatingLayer;
 use crate::components::resize_handle::{HorizontalHandle, VerticalHandle};
+use crate::components::search_panel::SearchPanel;
 use crate::components::settings_panel::SettingsPanel;
 use crate::components::status_bar::StatusBar;
 use crate::components::terminal_pane::TerminalPane;
@@ -15,7 +16,7 @@ use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
 use crate::components::welcome::WelcomeScreen;
 use crate::layout::{DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP};
-use crate::store::{AppStore, ToastKind};
+use crate::store::{AppStore, SidebarView, ToastKind};
 
 fn maximized_class(region: RegionId) -> &'static str {
     match region {
@@ -118,7 +119,10 @@ pub fn App() -> impl IntoView {
                     layout.visible(RegionId::Explorer)
                         && !layout.floating(RegionId::Explorer)
                 }>
-                    <FileTree />
+                    {move || match store.sidebar_view.get() {
+                        SidebarView::Explorer => view! { <FileTree /> }.into_any(),
+                        SidebarView::Search => view! { <SearchPanel /> }.into_any(),
+                    }}
                 </Show>
                 <Show when=move || {
                     layout.visible(RegionId::Explorer)
@@ -298,6 +302,11 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
             layout.cancel_settings();
             return;
         }
+        if store.editor.find.open.get_untracked() {
+            event.prevent_default();
+            store.close_find();
+            return;
+        }
         if let Some(region) = active_floating_region(layout) {
             event.prevent_default();
             layout.close_floating(region);
@@ -309,11 +318,41 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
         }
         return;
     }
-    if !event.meta_key() || event.alt_key() || event.ctrl_key() {
+    if !event.meta_key() || event.ctrl_key() {
         return;
     }
     let shift = event.shift_key();
     let code = event.code();
+
+    // Find and replace inside the active editor file (⌘F / ⌘⌥F), and search
+    // across the whole folder (⌘⇧F).
+    if code == "KeyF" {
+        let blocked = terminal_focused()
+            || layout.settings_open.get_untracked()
+            || layout.palette_open.get_untracked()
+            || layout.theme_picker_open.get_untracked();
+        if !blocked {
+            if shift {
+                event.prevent_default();
+                if !event.repeat() {
+                    store.show_search();
+                    if !layout.visible(RegionId::Explorer) {
+                        layout.toggle_region(RegionId::Explorer);
+                    }
+                }
+            } else if store.can_find_in_editor() {
+                event.prevent_default();
+                if !event.repeat() {
+                    store.open_find(event.alt_key());
+                }
+            }
+        }
+        return;
+    }
+
+    if event.alt_key() {
+        return;
+    }
 
     let zoom_in = code == "Equal" || code == "NumpadAdd" || key == "=" || key == "+";
     let zoom_out = code == "Minus" || code == "NumpadSubtract" || key == "-" || key == "_";

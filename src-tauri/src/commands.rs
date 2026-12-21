@@ -15,6 +15,7 @@ use crate::files::{
 use crate::git::{git_info, GitFileStatus, GitInfo};
 use crate::paths::{path_to_string, resolve_existing_in_root};
 use crate::pty::{shell_name, ExitCallback, OutputCallback, PtySession, SessionId};
+use crate::search::{replace_in_root, search_in_root, ReplaceResult, SearchResult};
 use crate::state::{AppState, RecentFolders};
 use crate::tree::{list_dir_in_root, DirListing};
 use crate::watch::start_watching;
@@ -184,6 +185,27 @@ pub async fn list_dir(
     let root = state.root()?;
     run_blocking(move || list_dir_in_root(&root, Path::new(&path), show_hidden, offset, limit))
         .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn search_files(
+    state: State<'_, AppState>,
+    query: String,
+    match_case: bool,
+) -> Result<SearchResult, AppError> {
+    let root = state.root()?;
+    run_blocking(move || search_in_root(&root, &query, match_case)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn replace_files(
+    state: State<'_, AppState>,
+    query: String,
+    replacement: String,
+    match_case: bool,
+) -> Result<ReplaceResult, AppError> {
+    let root = state.root()?;
+    run_blocking(move || replace_in_root(&root, &query, &replacement, match_case)).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

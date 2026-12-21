@@ -80,6 +80,37 @@ pub struct DirListing {
     pub has_more: bool,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchMatch {
+    pub line: u32,
+    pub column: u32,
+    pub start: usize,
+    pub end: usize,
+    pub preview: String,
+    pub preview_start: usize,
+    pub preview_end: usize,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileMatches {
+    pub path: String,
+    pub matches: Vec<SearchMatch>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchResult {
+    pub files: Vec<FileMatches>,
+    pub total_matches: usize,
+    pub truncated: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplaceResult {
+    pub files_changed: usize,
+    pub replacements: usize,
+    pub changed_paths: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FilePayload {
     pub path: String,
@@ -194,6 +225,26 @@ pub async fn list_dir(
 
 pub async fn read_file(path: &str) -> Result<FilePayload, ApiError> {
     call("read_file", json!({ "path": path })).await
+}
+
+pub async fn search_files(query: &str, match_case: bool) -> Result<SearchResult, ApiError> {
+    call(
+        "search_files",
+        json!({ "query": query, "match_case": match_case }),
+    )
+    .await
+}
+
+pub async fn replace_files(
+    query: &str,
+    replacement: &str,
+    match_case: bool,
+) -> Result<ReplaceResult, ApiError> {
+    call(
+        "replace_files",
+        json!({ "query": query, "replacement": replacement, "match_case": match_case }),
+    )
+    .await
 }
 
 pub async fn write_file(path: &str, content: &str) -> Result<SavedFile, ApiError> {

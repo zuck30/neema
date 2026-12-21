@@ -38,6 +38,8 @@ const flaticons = [
   'new-file',
   'new-folder',
   'preferences',
+  'search',
+  'apply',
 ];
 for (const name of flaticons) {
   await copyFile(
