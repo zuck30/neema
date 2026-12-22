@@ -97,7 +97,7 @@ pub fn TerminalPane() -> impl IntoView {
                                     >
                                         <img
                                             class="flaticon terminal-agent-icon"
-                                            src="/agent-cli.png"
+                                            src="/flaticon-agent-cli.png"
                                             alt=""
                                         />
                                         <span class="terminal-agent-name">{name.clone()}</span>

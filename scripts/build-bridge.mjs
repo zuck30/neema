@@ -40,6 +40,7 @@ const flaticons = [
   'preferences',
   'search',
   'apply',
+  'agent-cli',
 ];
 for (const name of flaticons) {
   await copyFile(
