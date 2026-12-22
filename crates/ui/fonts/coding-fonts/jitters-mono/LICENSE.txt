@@ -1,0 +1,11 @@
+Jitters Mono - licence
+Copyright 2026 vibeoverflow. https://vibeoverflow.itch.io/jitters-mono
+
+Personal use is free: your editor, your terminal, your own projects that earn nothing. Copy it and pass it on to
+anyone for their personal use, unchanged and with this file.
+
+Commercial use needs the commercial licence: pay US$5 or more on https://vibeoverflow.itch.io/jitters-mono and your
+receipt is the licence, for you or your company, forever, any number of projects: apps, games, sites, streams, videos,
+client work, merch, print.
+
+Either way: never sell the font files themselves.

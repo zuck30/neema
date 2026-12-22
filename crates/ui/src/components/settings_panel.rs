@@ -2,6 +2,7 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 
+use crate::fonts::CODING_FONTS;
 use crate::layout::{
     list_profiles_with, Density, DockSide, LayoutState, RegionConfig, RegionId, SettingsTab,
     ThemeTokens, MAX_CORNER_RADIUS, MAX_FONT_SIZE, MAX_ICON_SIZE, MAX_UI_SCALE, MIN_FONT_SIZE,
@@ -151,6 +152,33 @@ fn parse_number(value: &str) -> Option<f64> {
         .parse::<f64>()
         .ok()
         .filter(|value| value.is_finite())
+}
+
+/// Options for every font bundled from the coding-fonts collection.
+fn coding_font_options() -> AnyView {
+    view! {
+        <optgroup label="Coding fonts">
+            {CODING_FONTS
+                .iter()
+                .map(|name| view! { <option value=*name>{*name}</option> })
+                .collect_view()}
+        </optgroup>
+    }
+    .into_any()
+}
+
+/// Which select option matches a stored mono font stack.
+fn mono_font_choice(stack: &str) -> String {
+    if stack == "Oxanium" || stack == "monospace" {
+        return stack.to_owned();
+    }
+    if let Some(name) = CODING_FONTS
+        .iter()
+        .find(|name| stack.starts_with(&format!("\"{name}\"")))
+    {
+        return (*name).to_owned();
+    }
+    "system".to_owned()
 }
 
 fn update_token_color(layout: LayoutState, key: String, value: String) {
@@ -608,19 +636,25 @@ pub fn SettingsPanel() -> impl IntoView {
                                         <option value="Oxanium">"Oxanium"</option>
                                         <option value="system-ui">"System UI"</option>
                                         <option value="monospace">"Monospace"</option>
+                                        {coding_font_options()}
                                     </select>
                                 </label>
                                 <label class="setting-row">
                                     <span class="setting-label">"Mono font"</span>
                                     <select
                                         class="setting-input"
-                                        prop:value=move || layout.layout.with(|l| l.theme.typography.mono_font.clone())
+                                        prop:value=move || {
+                                            mono_font_choice(
+                                                &layout.layout.with(|l| l.theme.typography.mono_font.clone()),
+                                            )
+                                        }
                                         on:change=move |event| {
                                             let value = event_target_value(&event);
                                             let font = match value.as_str() {
                                                 "Oxanium" => "Oxanium".to_owned(),
                                                 "monospace" => "monospace".to_owned(),
-                                                _ => "\"SFMono-Regular\", \"SF Mono\", \"JetBrains Mono\", Menlo, Monaco, Consolas, monospace".to_owned(),
+                                                "system" => "\"SFMono-Regular\", \"SF Mono\", \"JetBrains Mono\", Menlo, Monaco, Consolas, monospace".to_owned(),
+                                                name => format!("\"{name}\", monospace"),
                                             };
                                             layout.layout.update(|l| l.theme.typography.mono_font = font);
                                         }
@@ -628,6 +662,7 @@ pub fn SettingsPanel() -> impl IntoView {
                                         <option value="Oxanium">"Oxanium"</option>
                                         <option value="monospace">"Monospace"</option>
                                         <option value="system">"System monospace stack"</option>
+                                        {coding_font_options()}
                                     </select>
                                 </label>
                                 {number_input(

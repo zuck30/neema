@@ -132,8 +132,18 @@ pub struct CreatedEntry {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RenamedEntry {
+    pub old_path: String,
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FsChangedPayload {
     pub dirs: Vec<String>,
+    #[serde(default)]
+    pub files: Vec<String>,
     #[serde(default)]
     pub git_changed: bool,
 }
@@ -261,6 +271,18 @@ pub async fn create_entry(
         json!({ "parent_path": parent_path, "name": name, "is_dir": is_dir }),
     )
     .await
+}
+
+pub async fn rename_entry(path: &str, new_name: &str) -> Result<RenamedEntry, ApiError> {
+    call(
+        "rename_entry",
+        json!({ "path": path, "new_name": new_name }),
+    )
+    .await
+}
+
+pub async fn terminal_agent() -> Result<Option<String>, ApiError> {
+    call("terminal_agent", json!({})).await
 }
 
 pub async fn get_bootstrap() -> Result<Bootstrap, ApiError> {

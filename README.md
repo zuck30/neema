@@ -24,14 +24,14 @@
   <tr><th style="border: 1px solid #8b949e; padding: 8px;">what neema does</th></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">black vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel and status bar.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col`, markdown preview with `⌘⇧V` and syntax coloring for common languages.</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">real integrated terminal that starts your login shell on a pty with `TERM=xterm-256color`, with resize, colors, mouse, bracketed paste and full-screen programs such as `vim`, `htop` or any cli agent.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">real integrated terminal that starts your login shell on a pty with `TERM=xterm-256color`, with resize, colors, mouse, bracketed paste and full-screen programs such as `vim`, `htop` or any cli agent. the running cli agent (opencode, mimocode, claude, codex…) is detected from the pty process tree and shown next to `Terminal`.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">full-screen handoff: when a terminal app switches to the alternate screen buffer, the editor hides and all keys go straight to the pty until the app exits.</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">lazy file explorer with macOS-style folder icons, vscode-icons language icons, new file and new folder actions, hidden files toggle and a refresh action.</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">live workspace updates from one recursive watcher that refreshes only affected directories after a 160 ms debounce.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">lazy file explorer with macOS-style folder icons, vscode-icons language icons, new file and new folder actions, inline rename with Enter, hidden files toggle and a refresh action.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">live workspace updates from one recursive watcher that refreshes only affected directories after a 160 ms debounce and reloads open editor tabs when their files change on disk.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">folder workflows with a native folder picker, drag and drop, a recent folders menu and automatic reopening of the last folder.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">kde plasma-style customization: move, resize, hide, dock or float every region (title bar, activity bar, explorer, editor, bottom panel, status bar), save/load/export/import named layout profiles, and collapse hidden panels without leaving gaps.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">theme system with 21 built-in themes: 17 VS Code built-in themes (Dark+, Dark Modern, Light+, Light Modern, Dark/Light Visual Studio, Dark/Light High Contrast, Monokai, Monokai Dimmed, Abyss, Kimbie Dark, Quiet Light, Red, Solarized Dark/Light, Tomorrow Night Blue) plus Neema Black, Neema Midnight, Neema Solar and Neema Light. switch with `⌘⇧P` then `Preferences: Color Theme`, preview with arrows, apply with Enter, revert with Esc.</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">live theme editor (`⌘,`) for colors, fonts, font sizes, icon size, density, corner radius, transparency, blur, border opacity and UI scale; theme JSON import/export and multiple named workbench profiles.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">live theme editor (`⌘,`) for colors, fonts, font sizes, icon size, density, corner radius, transparency, blur, border opacity and UI scale, with 60 bundled coding fonts in the UI and mono font pickers; theme JSON import/export and multiple named workbench profiles.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a pure black workbench palette by default.</td></tr>
 </table>
 
@@ -68,11 +68,12 @@ neema/
   package.json                   frontend bridge, xterm and tauri cli deps
   scripts/
     build-bridge.mjs             bundles xterm_bridge.js and copies static assets
+    build-coding-fonts.py        converts the coding-fonts collection into woff2 assets, css and the Rust font list
     smoke.sh                     fmt, clippy, tests and wasm build
   crates/ui/                     leptos frontend in rust
     index.html
     styles.css
-    fonts/                       oxanium variable woff2 files and OFL license
+    fonts/                       oxanium woff2 files, the coding-fonts collection and licenses
     file-icons/                  MIT vscode-icons svg assets
     flaticons/                   flat icon png assets
     src/
@@ -99,9 +100,10 @@ neema/
       state.rs                   root, shell session, watcher, recent folders
       pty.rs                     login shell pty, reader, writer, batching, shutdown
       tree.rs                    directory listing, filtering, sorting, paging
-      files.rs                   guarded file read, write and create
+      files.rs                   guarded file read, write, create and rename
       paths.rs                   canonical root checks
       watch.rs                   debounced filesystem watcher
+      agent.rs                   cli agent detection from the pty process tree
       git.rs                     optional branch and dirty marker
       error.rs                   domain errors mapped to serializable payloads
   icons/                         source app icon and folder drop icon
@@ -119,6 +121,8 @@ the frontend calls only these typed commands:
 | `read_file(path)` | read a utf-8 text file inside the opened folder |
 | `write_file(path, content)` | save utf-8 text inside the opened folder |
 | `create_entry(parent_path, name, is_dir)` | create a file or folder in the opened root |
+| `rename_entry(path, new_name)` | rename a file or folder in the opened root |
+| `terminal_agent()` | name of the cli agent running under the shell, if any |
 | `get_bootstrap()` | last folder, recent folders and shell name |
 | `spawn_shell(cwd, cols, rows)` | start the login shell session |
 | `write_pty(session_id, data)` | write base64 bytes to the pty |
@@ -136,7 +140,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>explorer</strong></td>
-    <td style="border: 1px solid #8b949e; padding: 8px;">opens folders lazily, sorts folders first, hides dotfiles by default, skips noisy folders such as `.git`, `node_modules` and `dist`, pages at 500 entries, creates new files and folders, and uses macOS-style folder icons with vscode-icons language icons</td>
+    <td style="border: 1px solid #8b949e; padding: 8px;">opens folders lazily, sorts folders first, hides dotfiles by default, skips noisy folders such as `.git`, `node_modules` and `dist`, pages at 500 entries, creates new files and folders, renames a hovered or focused file inline with Enter, and uses macOS-style folder icons with vscode-icons language icons</td>
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>editor</strong></td>
@@ -144,11 +148,11 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>terminal</strong></td>
-    <td style="border: 1px solid #8b949e; padding: 8px;">runs the login shell from `$SHELL` on a real pty, shows the shell name (for example `zsh`) next to the terminal icon in the panel strip, forwards binary-safe base64 bytes to xterm.js, coalesces resize events in one animation frame, clears with `⌘K`, maximizes with `⌘J`, and hands the whole workspace to full-screen apps</td>
+    <td style="border: 1px solid #8b949e; padding: 8px;">runs the login shell from `$SHELL` on a real pty, shows the shell name (for example `zsh`) next to the terminal icon in the panel strip, detects the cli agent running under it and shows its name after `Terminal`, forwards binary-safe base64 bytes to xterm.js, coalesces resize events in one animation frame, clears with `⌘K`, maximizes with `⌘J`, and hands the whole workspace to full-screen apps</td>
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>watcher</strong></td>
-    <td style="border: 1px solid #8b949e; padding: 8px;">uses one recursive notify watcher, ignores access events, skips ignored folders and emits affected parent directories after a 160 ms debounce</td>
+    <td style="border: 1px solid #8b949e; padding: 8px;">uses one recursive notify watcher, ignores access events and noisy folders, and emits affected parent directories plus changed file paths after a 160 ms debounce so the tree and open tabs stay current</td>
   </tr>
 </table>
 
@@ -200,6 +204,8 @@ bash scripts/smoke.sh
 ```
 
 `npm run build:bridge` bundles `crates/ui/src/bridge/xterm_bridge.js` and copies the xterm css, app icon and flat icon pngs into `crates/ui/static/`.
+
+`python3 scripts/build-coding-fonts.py` regenerates the bundled coding fonts: it converts one regular face per family to woff2 in `crates/ui/coding-fonts`, writes `crates/ui/coding-fonts/coding-fonts.css` and `crates/ui/src/fonts.rs`. drop new fonts into `crates/ui/fonts/coding-fonts` and rerun it to add them to the settings pickers.
 
 `bash scripts/smoke.sh` is the ci gate. it runs `cargo fmt --all --check`, clippy for the workspace and wasm target, `cargo test --workspace`, the bridge build and `trunk build --release`.
 

@@ -35,6 +35,25 @@ pub enum NewEntryKind {
     Folder,
 }
 
+/// Inline rename in the explorer tree. The path signal changes only when the
+/// row being renamed changes, so typing does not re-render every row.
+#[derive(Clone, Copy)]
+pub struct RenameState {
+    pub path: RwSignal<Option<String>>,
+    pub value: RwSignal<String>,
+    pub busy: RwSignal<bool>,
+}
+
+impl RenameState {
+    fn new() -> Self {
+        Self {
+            path: RwSignal::new(None),
+            value: RwSignal::new(String::new()),
+            busy: RwSignal::new(false),
+        }
+    }
+}
+
 /// Which view the left sidebar is showing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SidebarView {
@@ -311,6 +330,7 @@ pub struct AppStore {
     pub new_entry_kind: RwSignal<Option<NewEntryKind>>,
     pub new_entry_name: RwSignal<String>,
     pub creating_entry: RwSignal<bool>,
+    pub rename: RenameState,
     pub git_files: RwSignal<BTreeMap<String, GitFileStatus>>,
     pub diagnostics: RwSignal<HashMap<String, Vec<Diagnostic>>>,
 }
@@ -352,6 +372,7 @@ impl AppStore {
             new_entry_kind: RwSignal::new(None),
             new_entry_name: RwSignal::new(String::new()),
             creating_entry: RwSignal::new(false),
+            rename: RenameState::new(),
             git_files: RwSignal::new(BTreeMap::new()),
             diagnostics: RwSignal::new(HashMap::new()),
         }
@@ -509,6 +530,7 @@ impl AppStore {
                 self.new_entry_kind.set(None);
                 self.new_entry_name.set(String::new());
                 self.creating_entry.set(false);
+                self.rename.path.set(None);
                 self.editor.reset();
                 self.search.reset();
                 self.pending_reveal.set(None);
@@ -671,6 +693,7 @@ impl AppStore {
         if self.busy.get_untracked() {
             return;
         }
+        self.reload_changed_tabs(payload.files);
         let refresh_git = payload.git_changed || !payload.dirs.is_empty();
         self.tree.refresh_dirs(payload.dirs);
         if refresh_git {
@@ -764,6 +787,112 @@ impl AppStore {
                     self.creating_entry.set(false);
                     self.show_toast(ToastKind::Error, error.message);
                 }
+            }
+        });
+    }
+
+    pub fn start_rename(self, path: String, name: String) {
+        self.rename.busy.set(false);
+        self.rename.value.set(name);
+        self.rename.path.set(Some(path));
+    }
+
+    pub fn set_rename_value(self, value: String) {
+        self.rename.value.set(value);
+    }
+
+    pub fn cancel_rename(self) {
+        if self.rename.busy.get_untracked() {
+            return;
+        }
+        self.rename.path.set(None);
+    }
+
+    pub fn submit_rename(self) {
+        let Some(path) = self.rename.path.get_untracked() else {
+            return;
+        };
+        if self.rename.busy.get_untracked() {
+            return;
+        }
+        let new_name = self.rename.value.get_untracked().trim().to_owned();
+        let old_name = path.rsplit('/').next().unwrap_or_default().to_owned();
+        if new_name.is_empty() {
+            self.show_toast(ToastKind::Warning, "enter a name");
+            return;
+        }
+        if new_name == old_name {
+            self.rename.path.set(None);
+            return;
+        }
+        self.rename.busy.set(true);
+        spawn_local(async move {
+            match tauri_api::rename_entry(&path, &new_name).await {
+                Ok(renamed) => {
+                    self.rename.busy.set(false);
+                    self.rename.path.set(None);
+                    self.apply_renamed_path(&renamed);
+                    let parent = renamed
+                        .path
+                        .rsplit_once('/')
+                        .map(|(parent, _)| parent.to_owned())
+                        .unwrap_or_default();
+                    self.tree.refresh_dirs(vec![parent]);
+                }
+                Err(error) => {
+                    self.rename.busy.set(false);
+                    self.show_toast(ToastKind::Error, error.message);
+                }
+            }
+        });
+    }
+
+    /// Move open tabs and diagnostics over to the renamed path.
+    fn apply_renamed_path(self, renamed: &tauri_api::RenamedEntry) {
+        let old = renamed.old_path.clone();
+        let new = renamed.path.clone();
+        let prefix = format!("{old}/");
+        let move_path = |path: &str| -> Option<String> {
+            if path == old {
+                return Some(new.clone());
+            }
+            if renamed.is_dir {
+                if let Some(suffix) = path.strip_prefix(&prefix) {
+                    return Some(format!("{new}/{suffix}"));
+                }
+            }
+            None
+        };
+        let tab_name = |path: &str| path.rsplit('/').next().unwrap_or(path).to_owned();
+
+        self.editor.tabs.update(|tabs| {
+            for tab in tabs.iter_mut() {
+                if let Some(updated) = move_path(&tab.path) {
+                    tab.path = updated.clone();
+                    tab.name = tab_name(&updated);
+                }
+            }
+        });
+        self.editor.active_path.update(|active| {
+            if let Some(current) = active {
+                if let Some(updated) = move_path(current) {
+                    *current = updated;
+                }
+            }
+        });
+        self.diagnostics.update(|map| {
+            let moved: Vec<(String, Vec<Diagnostic>)> = map
+                .iter()
+                .filter_map(|(path, diagnostics)| {
+                    move_path(path).map(|updated| (updated, diagnostics.clone()))
+                })
+                .collect();
+            if moved.is_empty() {
+                return;
+            }
+            map.retain(|path, _| move_path(path).is_none());
+            for (path, diagnostics) in moved {
+                map.insert(path, diagnostics);
             }
         });
     }
@@ -1240,31 +1369,44 @@ impl AppStore {
         });
     }
 
-    /// Re-read clean tabs whose files were rewritten by a replace.
+    /// Re-read clean tabs whose files were rewritten on disk.
     fn reload_changed_tabs(self, paths: Vec<String>) {
         for path in paths {
-            let dirty = self.editor.tabs.with_untracked(|tabs| {
-                tabs.iter()
-                    .find(|tab| tab.path == path)
-                    .map(|tab| tab.dirty)
+            let reloadable = self.editor.tabs.with_untracked(|tabs| {
+                tabs.iter().find(|tab| tab.path == path).map(|tab| {
+                    !tab.dirty
+                        && !tab.loading
+                        && !tab.saving
+                        && tab.asset_kind.is_none()
+                        && tab.error.is_none()
+                })
             });
-            match dirty {
-                // Keep unsaved edits rather than clobbering them.
-                Some(true) => continue,
-                Some(false) => {}
-                None => continue,
+            if reloadable != Some(true) {
+                continue;
             }
             spawn_local(async move {
-                if let Ok(file) = tauri_api::read_file(&path).await {
-                    self.editor.tabs.update(|tabs| {
-                        if let Some(tab) = tabs.iter_mut().find(|tab| tab.path == file.path) {
-                            tab.content = file.content.clone();
-                            tab.original = file.content;
-                            tab.dirty = false;
-                            tab.error = None;
-                            tab.loading = false;
+                let Ok(file) = tauri_api::read_file(&path).await else {
+                    return;
+                };
+                let mut applied = false;
+                self.editor.tabs.update(|tabs| {
+                    if let Some(tab) = tabs.iter_mut().find(|tab| tab.path == file.path) {
+                        // Keep edits typed while the read was in flight.
+                        if tab.dirty {
+                            return;
                         }
-                    });
+                        tab.content = file.content.clone();
+                        tab.original = file.content.clone();
+                        tab.size = file.size;
+                        tab.dirty = false;
+                        tab.error = None;
+                        tab.loading = false;
+                        applied = true;
+                    }
+                });
+                if applied {
+                    let diagnostics = analyze_file(&file.path, &file.content);
+                    self.set_diagnostics(file.path, diagnostics);
                 }
             });
         }

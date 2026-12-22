@@ -1,10 +1,11 @@
 use leptos::prelude::*;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::spawn_local;
 
-use crate::bridge;
 use crate::layout::{LayoutState, RegionId};
 use crate::store::{AppStore, ShellStatus};
+use crate::{bridge, tauri_api};
 
 use super::region_header::RegionHeader;
 
@@ -13,6 +14,30 @@ pub fn TerminalPane() -> impl IntoView {
     let store = expect_context::<AppStore>();
     let layout = expect_context::<LayoutState>();
     let terminal_ref = NodeRef::<leptos::html::Div>::new();
+
+    // The CLI agent running under the shell (opencode, mimocode, claude…),
+    // polled from the pty's process tree.
+    let agent = RwSignal::new(None::<String>);
+    let interval = set_interval_with_handle(
+        move || {
+            if store.session_id.get_untracked().is_none() {
+                agent.set(None);
+                return;
+            }
+            spawn_local(async move {
+                match tauri_api::terminal_agent().await {
+                    Ok(detected) => agent.set(detected),
+                    Err(_) => agent.set(None),
+                }
+            });
+        },
+        std::time::Duration::from_millis(1500),
+    );
+    on_cleanup(move || {
+        if let Ok(interval) = interval {
+            interval.clear();
+        }
+    });
 
     Effect::new(move |_| {
         if store.terminal_ready.get_untracked() {
@@ -61,6 +86,25 @@ pub fn TerminalPane() -> impl IntoView {
             <header class="panel-header">
                 <div class="panel-tabs">
                     <RegionHeader region=RegionId::BottomPanel label="Terminal" class="panel-tab" />
+                    {move || {
+                        agent
+                            .get()
+                            .map(|name| {
+                                view! {
+                                    <span
+                                        class="terminal-agent"
+                                        title=format!("Running CLI agent: {name}")
+                                    >
+                                        <img
+                                            class="flaticon terminal-agent-icon"
+                                            src="/agent-cli.png"
+                                            alt=""
+                                        />
+                                        <span class="terminal-agent-name">{name.clone()}</span>
+                                    </span>
+                                }
+                            })
+                    }}
                 </div>
                 <div class="panel-actions">
                     <span

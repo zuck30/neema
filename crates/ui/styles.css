@@ -836,6 +836,25 @@ button {
   white-space: nowrap;
 }
 
+.tree-row.renaming {
+  cursor: default;
+}
+
+.tree-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  margin: 2px 0;
+  padding: 0 4px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+}
+
 .tree-decorations {
   display: inline-flex;
   align-items: center;
@@ -1932,6 +1951,30 @@ button {
 
 .terminal-cli-name {
   font-family: var(--mono);
+  text-transform: lowercase;
+}
+
+.terminal-agent {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 5px;
+  margin-left: 8px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.terminal-agent-icon {
+  width: 12px;
+  height: 12px;
+  opacity: 0.85;
+}
+
+.terminal-agent-name {
   text-transform: lowercase;
 }
 
@@ -3519,75 +3562,24 @@ textarea:focus-visible,
   max-height: min(420px, 60vh);
 }
 
-/* Website-style pill buttons for Workbench Settings */
-
-@keyframes liquid-edge-flow {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
+/* Outlined pill buttons for Workbench Settings: edge lines only */
 
 .settings-dialog .btn {
   position: relative;
-  isolation: isolate;
   min-height: 2rem;
   padding: 0.45rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--text) 70%, transparent);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  outline: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
-  outline-offset: -4px;
+  outline: none;
   background: transparent;
   color: var(--text);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.01em;
   white-space: nowrap;
+  box-shadow: none;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease,
-    transform 120ms ease, box-shadow 120ms ease;
-}
-
-.settings-dialog .btn::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  padding: 3px;
-  pointer-events: none;
-  opacity: 0.75;
-  background-size: 220% 220%;
-  background-image: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--accent) 35%, transparent) 0%,
-    color-mix(in srgb, var(--text) 85%, transparent) 25%,
-    color-mix(in srgb, var(--focus-ring) 70%, transparent) 45%,
-    color-mix(in srgb, var(--text) 25%, transparent) 65%,
-    color-mix(in srgb, var(--focus-ring) 75%, transparent) 85%,
-    color-mix(in srgb, var(--text) 45%, transparent) 100%
-  );
-  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-  -webkit-mask-clip: content-box, border-box;
-  -webkit-mask-composite: xor;
-  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-  mask-clip: content-box, border-box;
-  mask-composite: exclude;
-  animation: liquid-edge-flow 9s ease-in-out infinite;
-  transition: opacity 120ms ease;
-}
-
-.settings-dialog .btn:hover,
-.settings-dialog .btn:focus-visible {
-  transform: translateY(-1px);
-}
-
-.settings-dialog .btn:hover::after,
-.settings-dialog .btn:focus-visible::after {
-  opacity: 1;
+  transition: border-color 120ms ease, color 120ms ease, opacity 120ms ease;
 }
 
 .settings-dialog .btn.subtle {
@@ -3595,37 +3587,49 @@ textarea:focus-visible,
   color: var(--text);
 }
 
+.settings-dialog .btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-bright);
+  box-shadow: none;
+}
+
 .settings-dialog .btn.subtle:hover:not(:disabled) {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--text);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 28%, transparent);
+  background: transparent;
+  color: var(--text-bright);
+  box-shadow: none;
 }
 
 .settings-dialog .btn.primary {
-  border-color: color-mix(in srgb, var(--text) 70%, transparent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--accent);
+  background: transparent;
+  color: var(--accent-bright);
 }
 
 .settings-dialog .btn.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 42%, transparent);
+  border-color: var(--accent-bright);
+  background: transparent;
+  color: var(--accent-bright);
+  box-shadow: none;
+}
+
+.settings-dialog .btn:active:not(:disabled) {
+  opacity: 0.6;
+}
+
+.settings-dialog .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .settings-dialog .btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--text) 20%, transparent);
+  outline: none;
+  border-color: var(--accent-bright);
+  box-shadow: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .settings-dialog .btn::after {
-    animation: none;
-  }
-}
-
-/* Website-style pill buttons for settings tabs */
+/* Outlined pill tabs for settings sections */
 
 .settings-tabs {
   gap: 8px;
@@ -3633,94 +3637,45 @@ textarea:focus-visible,
 }
 
 .settings-tabs .settings-tab {
-  position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 1.9rem;
   padding: 0.4rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--text) 70%, transparent);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  outline: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
-  outline-offset: -4px;
+  outline: none;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--mono);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+  box-shadow: none;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease,
-    transform 120ms ease, box-shadow 120ms ease;
-}
-
-.settings-tabs .settings-tab::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  padding: 3px;
-  pointer-events: none;
-  opacity: 0.6;
-  background-size: 220% 220%;
-  background-image: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--accent) 35%, transparent) 0%,
-    color-mix(in srgb, var(--text) 85%, transparent) 25%,
-    color-mix(in srgb, var(--focus-ring) 70%, transparent) 45%,
-    color-mix(in srgb, var(--text) 25%, transparent) 65%,
-    color-mix(in srgb, var(--focus-ring) 75%, transparent) 85%,
-    color-mix(in srgb, var(--text) 45%, transparent) 100%
-  );
-  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-  -webkit-mask-clip: content-box, border-box;
-  -webkit-mask-composite: xor;
-  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-  mask-clip: content-box, border-box;
-  mask-composite: exclude;
-  animation: liquid-edge-flow 9s ease-in-out infinite;
-  transition: opacity 120ms ease;
-}
-
-.settings-tabs .settings-tab:hover,
-.settings-tabs .settings-tab:focus-visible {
-  transform: translateY(-1px);
-  color: var(--text);
-}
-
-.settings-tabs .settings-tab:hover::after,
-.settings-tabs .settings-tab:focus-visible::after,
-.settings-tabs .settings-tab.active::after {
-  opacity: 1;
+  transition: border-color 120ms ease, color 120ms ease;
 }
 
 .settings-tabs .settings-tab:hover:not(.active) {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 28%, transparent);
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
 }
 
 .settings-tabs .settings-tab.active {
-  border-color: color-mix(in srgb, var(--text) 70%, transparent);
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+  border-color: var(--accent);
+  background: transparent;
+  color: var(--text-bright);
+  box-shadow: none;
 }
 
 .settings-tabs .settings-tab:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--text) 20%, transparent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-tabs .settings-tab::after {
-    animation: none;
-  }
+  outline: none;
+  border-color: var(--accent-bright);
+  box-shadow: none;
 }
 
 /* Settings header and tabs refinement */

@@ -72,6 +72,7 @@ struct PtyThreads {
 /// folder or shell can be ignored by the frontend.
 pub struct PtySession {
     id: SessionId,
+    pid: Option<u32>,
     master: Mutex<Box<dyn MasterPty + Send>>,
     writer: Mutex<Box<dyn Write + Send>>,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
@@ -116,6 +117,7 @@ impl PtySession {
             AppError::ShellFailed
         })?;
         drop(pair.slave);
+        let shell_pid = child.process_id();
 
         let killer = child.clone_killer();
         let reader = pair.master.try_clone_reader().map_err(|error| {
@@ -155,6 +157,7 @@ impl PtySession {
 
         Ok(Arc::new(Self {
             id,
+            pid: shell_pid,
             master: Mutex::new(pair.master),
             writer: Mutex::new(writer),
             killer: Mutex::new(killer),
@@ -173,6 +176,25 @@ impl PtySession {
 
     pub fn is_exited(&self) -> bool {
         self.exited.load(Ordering::SeqCst)
+    }
+
+    /// Process id of the login shell, used to find the running CLI agent.
+    pub fn pid(&self) -> Option<u32> {
+        self.pid
+    }
+
+    /// Process group currently in the foreground of the pty, if any.
+    #[cfg(unix)]
+    pub fn foreground_pid(&self) -> Option<u32> {
+        let master = self.master.lock().ok()?;
+        master
+            .process_group_leader()
+            .and_then(|pid| u32::try_from(pid).ok())
+    }
+
+    #[cfg(not(unix))]
+    pub fn foreground_pid(&self) -> Option<u32> {
+        None
     }
 
     /// Forward raw bytes to the pty and flush immediately.

@@ -7,10 +7,11 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::agent::detect_agent;
 use crate::error::AppError;
 use crate::files::{
-    create_entry_in_root, read_file_in_root, write_file_in_root, CreatedEntry, FilePayload,
-    SavedFile,
+    create_entry_in_root, read_file_in_root, rename_entry_in_root, write_file_in_root,
+    CreatedEntry, FilePayload, RenamedEntry, SavedFile,
 };
 use crate::git::{git_info, GitFileStatus, GitInfo};
 use crate::paths::{path_to_string, resolve_existing_in_root};
@@ -40,6 +41,7 @@ pub struct Bootstrap {
 #[derive(Clone, Debug, Serialize)]
 pub struct FsChangedPayload {
     pub dirs: Vec<String>,
+    pub files: Vec<String>,
     pub git_changed: bool,
 }
 
@@ -133,10 +135,15 @@ pub async fn open_folder(
     let app_for_events = app.clone();
     let watch_root = canonical.clone();
     let watcher = run_blocking(move || {
-        start_watching(&watch_root, move |dirs, git_changed| {
-            if let Err(error) =
-                app_for_events.emit("fs_changed", FsChangedPayload { dirs, git_changed })
-            {
+        start_watching(&watch_root, move |dirs, files, git_changed| {
+            if let Err(error) = app_for_events.emit(
+                "fs_changed",
+                FsChangedPayload {
+                    dirs,
+                    files,
+                    git_changed,
+                },
+            ) {
                 tracing::warn!(%error, "could not emit fs_changed");
             }
         })
@@ -233,6 +240,28 @@ pub async fn create_entry(
 ) -> Result<CreatedEntry, AppError> {
     let root = state.root()?;
     run_blocking(move || create_entry_in_root(&root, Path::new(&parent_path), &name, is_dir)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn rename_entry(
+    state: State<'_, AppState>,
+    path: String,
+    new_name: String,
+) -> Result<RenamedEntry, AppError> {
+    let root = state.root()?;
+    run_blocking(move || rename_entry_in_root(&root, Path::new(&path), &new_name)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn terminal_agent(state: State<'_, AppState>) -> Result<Option<String>, AppError> {
+    let Some(session) = state.active_session() else {
+        return Ok(None);
+    };
+    let Some(shell_pid) = session.pid() else {
+        return Ok(None);
+    };
+    let foreground_pid = session.foreground_pid();
+    run_blocking(move || Ok(detect_agent(shell_pid, foreground_pid))).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

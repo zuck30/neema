@@ -43,14 +43,16 @@ impl Drop for WatcherHandle {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct WatchBatch {
     dirs: Vec<String>,
+    files: Vec<String>,
     git_changed: bool,
 }
 
 /// Start one recursive watcher for `root`, debounced before calling `on_change`,
-/// with the affected directories as strings and whether git metadata changed.
+/// with the affected directories, changed file paths and whether git metadata
+/// changed.
 pub fn start_watching(
     root: &Path,
-    on_change: impl Fn(Vec<String>, bool) + Send + 'static,
+    on_change: impl Fn(Vec<String>, Vec<String>, bool) + Send + 'static,
 ) -> Result<WatcherHandle, AppError> {
     let root = root.to_path_buf();
     let (tx, rx) = mpsc::channel::<WatchBatch>();
@@ -63,12 +65,17 @@ pub fn start_watching(
                 return;
             }
             let dirs = affected_dirs(&callback_root, &event.paths);
+            let files = affected_files(&callback_root, &event.paths);
             let git_changed = event
                 .paths
                 .iter()
                 .any(|path| is_git_metadata_path(&callback_root, path));
-            if !dirs.is_empty() || git_changed {
-                let _ = tx.send(WatchBatch { dirs, git_changed });
+            if !dirs.is_empty() || !files.is_empty() || git_changed {
+                let _ = tx.send(WatchBatch {
+                    dirs,
+                    files,
+                    git_changed,
+                });
             }
         }
         Err(error) => tracing::debug!(%error, "filesystem watcher error"),
@@ -102,9 +109,10 @@ pub fn start_watching(
 fn debounce_loop(
     rx: mpsc::Receiver<WatchBatch>,
     stop: Arc<AtomicBool>,
-    on_change: impl Fn(Vec<String>, bool),
+    on_change: impl Fn(Vec<String>, Vec<String>, bool),
 ) {
     let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut pending_files: BTreeSet<String> = BTreeSet::new();
     let mut pending_git = false;
     let mut deadline: Option<Instant> = None;
     while !stop.load(Ordering::SeqCst) {
@@ -117,6 +125,7 @@ fn debounce_loop(
         match rx.recv_timeout(wait) {
             Ok(batch) => {
                 pending.extend(batch.dirs);
+                pending_files.extend(batch.files);
                 pending_git |= batch.git_changed;
                 deadline = Some(Instant::now() + DEBOUNCE_WINDOW);
             }
@@ -124,10 +133,12 @@ fn debounce_loop(
                 if let Some(due) = deadline {
                     if Instant::now() >= due {
                         let dirs: Vec<String> = std::mem::take(&mut pending).into_iter().collect();
+                        let files: Vec<String> =
+                            std::mem::take(&mut pending_files).into_iter().collect();
                         let git_changed = std::mem::replace(&mut pending_git, false);
                         deadline = None;
-                        if !dirs.is_empty() || git_changed {
-                            on_change(dirs, git_changed);
+                        if !dirs.is_empty() || !files.is_empty() || git_changed {
+                            on_change(dirs, files, git_changed);
                         }
                     }
                 }
@@ -168,6 +179,29 @@ pub fn affected_dirs(root: &Path, paths: &[PathBuf]) -> Vec<String> {
     dirs.into_iter().collect()
 }
 
+/// Reduce changed paths to the files the editor may have open, skipping
+/// ignored folders and directories.
+pub fn affected_files(root: &Path, paths: &[PathBuf]) -> Vec<String> {
+    let mut files = BTreeSet::new();
+    for path in paths {
+        let Ok(relative) = path.strip_prefix(root) else {
+            continue;
+        };
+        if relative.components().any(|component| {
+            IGNORED_DIRS.contains(&component.as_os_str().to_string_lossy().as_ref())
+        }) {
+            continue;
+        }
+        if path.is_dir() {
+            continue;
+        }
+        if let Some(text) = path.to_str() {
+            files.insert(text.to_owned());
+        }
+    }
+    files.into_iter().collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,6 +219,15 @@ mod tests {
         ];
         let dirs = affected_dirs(&root, &paths);
         assert_eq!(dirs, vec!["/repo".to_owned(), "/repo/src".to_owned()]);
+        let files = affected_files(&root, &paths);
+        assert_eq!(
+            files,
+            vec![
+                "/repo/README.md".to_owned(),
+                "/repo/src/lib.rs".to_owned(),
+                "/repo/src/main.rs".to_owned()
+            ]
+        );
         assert!(is_git_metadata_path(&root, &root.join(".git/index")));
         assert!(!is_git_metadata_path(&root, &root.join("src/main.rs")));
     }
@@ -201,18 +244,19 @@ mod tests {
         );
         let root = std::env::temp_dir().join(unique);
         fs::create_dir_all(&root).expect("create temp dir");
-        let (tx, rx) = mpsc::channel::<(Vec<String>, bool)>();
-        let mut handle = start_watching(&root, move |dirs, git_changed| {
-            let _ = tx.send((dirs, git_changed));
+        let (tx, rx) = mpsc::channel::<(Vec<String>, Vec<String>, bool)>();
+        let mut handle = start_watching(&root, move |dirs, files, git_changed| {
+            let _ = tx.send((dirs, files, git_changed));
         })
         .expect("watcher should start");
 
         fs::write(root.join("hello.txt"), "hi").expect("write file");
-        let (dirs, _) = rx
+        let (dirs, files, _) = rx
             .recv_timeout(Duration::from_secs(5))
             .expect("watcher should report change");
         let root_text = root.to_string_lossy();
         assert!(dirs.iter().any(|dir| dir.as_str() == root_text.as_ref()));
+        assert!(files.iter().any(|file| file.ends_with("hello.txt")));
         handle.stop();
         fs::remove_dir_all(root).ok();
     }

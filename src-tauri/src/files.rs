@@ -29,6 +29,14 @@ pub struct CreatedEntry {
     pub is_dir: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RenamedEntry {
+    pub old_path: String,
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+}
+
 /// Read a UTF-8 text file from inside the opened root.
 pub fn read_file_in_root(root: &Path, target: &Path) -> Result<FilePayload, AppError> {
     let path = resolve_existing_in_root(root, target)?;
@@ -73,13 +81,8 @@ pub fn write_file_in_root(
     })
 }
 
-/// Create an empty file or folder inside the opened root.
-pub fn create_entry_in_root(
-    root: &Path,
-    parent: &Path,
-    name: &str,
-    is_dir: bool,
-) -> Result<CreatedEntry, AppError> {
+/// A single path segment name that is safe to join under a parent directory.
+fn validate_name(name: &str) -> Result<&str, AppError> {
     let name = name.trim();
     if name.is_empty()
         || name == "."
@@ -90,6 +93,17 @@ pub fn create_entry_in_root(
     {
         return Err(AppError::InvalidName);
     }
+    Ok(name)
+}
+
+/// Create an empty file or folder inside the opened root.
+pub fn create_entry_in_root(
+    root: &Path,
+    parent: &Path,
+    name: &str,
+    is_dir: bool,
+) -> Result<CreatedEntry, AppError> {
+    let name = validate_name(name)?;
     let parent = if parent.as_os_str().is_empty() {
         root.to_path_buf()
     } else {
@@ -119,6 +133,46 @@ pub fn create_entry_in_root(
     }
     Ok(CreatedEntry {
         path: path_to_string(&target)?,
+        name: name.to_owned(),
+        is_dir,
+    })
+}
+
+/// Rename a file or folder inside the opened root, keeping it in place.
+pub fn rename_entry_in_root(
+    root: &Path,
+    target: &Path,
+    new_name: &str,
+) -> Result<RenamedEntry, AppError> {
+    let name = validate_name(new_name)?;
+    // Resolve only the parent so a symlink is renamed itself instead of its
+    // target, while the parent check still keeps the path inside the root.
+    let path = resolve_new_in_root(root, target)?;
+    path.symlink_metadata()
+        .map_err(|error| AppError::from_io(error, "rename source"))?;
+    let parent = path.parent().ok_or(AppError::InvalidPath)?;
+    let is_dir = path.is_dir();
+    let old_path = path_to_string(&path)?;
+    let destination = parent.join(name);
+    if destination != path {
+        if destination.symlink_metadata().is_ok() {
+            // A case-only rename on a case-insensitive filesystem resolves to
+            // the same file, so it must be allowed through.
+            let same_file = destination
+                .canonicalize()
+                .ok()
+                .zip(path.canonicalize().ok())
+                .is_some_and(|(destination, source)| destination == source);
+            if !same_file {
+                return Err(AppError::AlreadyExists);
+            }
+        }
+        fs::rename(&path, &destination)
+            .map_err(|error| AppError::from_io(error, "rename entry"))?;
+    }
+    Ok(RenamedEntry {
+        old_path,
+        path: path_to_string(&destination)?,
         name: name.to_owned(),
         is_dir,
     })
@@ -209,6 +263,53 @@ mod tests {
                 .code(),
             "file_too_large"
         );
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn renames_entries_and_rejects_conflicts() {
+        let root = temp_dir("rename");
+        fs::write(root.join("old.txt"), "hi").expect("write file");
+        fs::create_dir(root.join("sub")).expect("create folder");
+
+        let renamed =
+            rename_entry_in_root(&root, &root.join("old.txt"), "new.txt").expect("rename file");
+        assert_eq!(renamed.name, "new.txt");
+        assert!(!renamed.is_dir);
+        assert!(root.join("new.txt").is_file());
+        assert!(!root.join("old.txt").exists());
+
+        fs::write(root.join("other.txt"), "x").expect("write other");
+        assert_eq!(
+            rename_entry_in_root(&root, &root.join("new.txt"), "other.txt")
+                .expect_err("conflict rejected")
+                .code(),
+            "already_exists"
+        );
+        assert_eq!(
+            rename_entry_in_root(&root, &root.join("new.txt"), "../escape")
+                .expect_err("bad name rejected")
+                .code(),
+            "invalid_name"
+        );
+
+        let renamed_dir =
+            rename_entry_in_root(&root, &root.join("sub"), "nested").expect("rename folder");
+        assert!(renamed_dir.is_dir);
+        assert!(root.join("nested").is_dir());
+
+        #[cfg(unix)]
+        {
+            // Renaming a symlink renames the link, not its target.
+            std::os::unix::fs::symlink(root.join("new.txt"), root.join("link.txt"))
+                .expect("symlink");
+            let renamed_link = rename_entry_in_root(&root, &root.join("link.txt"), "alias.txt")
+                .expect("rename link");
+            assert_eq!(renamed_link.name, "alias.txt");
+            assert!(root.join("new.txt").is_file());
+            assert!(root.join("alias.txt").symlink_metadata().is_ok());
+            assert!(!root.join("link.txt").symlink_metadata().is_ok());
+        }
         fs::remove_dir_all(root).ok();
     }
 
