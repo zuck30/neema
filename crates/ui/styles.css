@@ -2286,7 +2286,7 @@ button {
   max-width: 420px;
   padding: 9px 10px 9px 12px;
   border: 1px solid var(--border-light);
-  border-left: 2px solid var(--accent);
+  border-left: 2px dotted var(--accent);
   border-radius: 6px;
   background: var(--surface-raised);
   color: var(--text);
