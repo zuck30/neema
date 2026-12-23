@@ -8,6 +8,10 @@
     <img src="assets/mimo.webp" alt="neema workbench with the file explorer and a cli agent running in the terminal" width="800">
 </p>
 
+<p align="center">
+    <img src="assets/multiple-terminals.webp" alt="neema terminal panel split into multiple terminals running separate sessions and cli agents side by side" width="800">
+</p>
+
 [![](https://img.shields.io/badge/github-zuck30%2Fneema-58a6ff?style=flat-square&labelColor=0d1117&logo=github&logoColor=58a6ff)](https://github.com/zuck30/neema)
 [![](https://img.shields.io/badge/website-zuck30.github.io%2Fneema-58a6ff?style=flat-square&labelColor=0d1117)](https://zuck30.github.io/neema/)
 [![](https://img.shields.io/badge/download-latest%20release-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema/releases/latest)
@@ -22,9 +26,10 @@
 
 <table border="1" cellspacing="1" cellpadding="8" align="center" style="border-collapse: separate; border-spacing: 1px; margin-left: auto; margin-right: auto; font-size: 14px;">
   <tr><th style="border: 1px solid #8b949e; padding: 8px;">what neema does</th></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">black vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel and status bar.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">vs code-style workbench with a native overlay title bar, activity bar, explorer, editor tabs, breadcrumbs, terminal panel and status bar.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">multi-tab text editor with dirty state, save with `⌘S`, line numbers, current-line highlight, cursor `Ln / Col`, markdown preview with `⌘⇧V` and syntax coloring for common languages.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">real integrated terminal that starts your login shell on a pty with `TERM=xterm-256color`, with resize, colors, mouse, bracketed paste and full-screen programs such as `vim`, `htop` or any cli agent. the running cli agent (opencode, mimocode, claude, codex…) is detected from the pty process tree and shown next to `Terminal`.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">multiple terminals in one panel: `⌘\` splits the terminal side by side so every pane is its own shell session, which keeps the workspace compact and lets you run several terminals, sessions and cli agents at the same time instead of juggling separate windows.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">full-screen handoff: when a terminal app switches to the alternate screen buffer, the editor hides and all keys go straight to the pty until the app exits.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">lazy file explorer with macOS-style folder icons, vscode-icons language icons, new file and new folder actions, inline rename with Enter, hidden files toggle and a refresh action.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">live workspace updates from one recursive watcher that refreshes only affected directories after a 160 ms debounce and reloads open editor tabs when their files change on disk.</td></tr>
@@ -32,7 +37,7 @@
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">kde plasma-style customization: move, resize, hide, dock or float every region (title bar, activity bar, explorer, editor, bottom panel, status bar), save/load/export/import named layout profiles, and collapse hidden panels without leaving gaps.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">theme system with 21 built-in themes: 17 VS Code built-in themes (Dark+, Dark Modern, Light+, Light Modern, Dark/Light Visual Studio, Dark/Light High Contrast, Monokai, Monokai Dimmed, Abyss, Kimbie Dark, Quiet Light, Red, Solarized Dark/Light, Tomorrow Night Blue) plus Neema Black, Neema Midnight, Neema Solar and Neema Light. switch with `⌘⇧P` then `Preferences: Color Theme`, preview with arrows, apply with Enter, revert with Esc.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">live theme editor (`⌘,`) for colors, fonts, font sizes, icon size, density, corner radius, transparency, blur, border opacity and UI scale, with 60 bundled coding fonts in the UI and mono font pickers; theme JSON import/export and multiple named workbench profiles.</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a pure black workbench palette by default.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a themeable workbench palette: 21 built-in themes cover dark, light, high contrast and colorful looks, so the workbench is never locked to one background.</td></tr>
 </table>
 
 # themes and customization.

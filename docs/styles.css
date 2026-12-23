@@ -642,6 +642,10 @@ code {
   height: auto;
 }
 
+.shot-frame + .shot-frame {
+  margin-top: 32px;
+}
+
 /* Info tables */
 
 .info-table-wrapper {

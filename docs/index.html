@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="neema is a minimal rust workbench for files, code and cli agents. A calm terminal and file tree for agents.">
     <meta property="og:title" content="neema: a calm workbench for files, code and agents">
-    <meta property="og:description" content="Pure black rust workbench with a file explorer, editor and real terminal. Built for cli agents.">
+    <meta property="og:description" content="A rust workbench with a file explorer, editor, multiple terminals and real pty shells. Built for cli agents.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://zuck30.github.io/neema/">
     <meta name="twitter:card" content="summary_large_image">
     <title>neema is a calm workbench for files, code and agents</title>
     <link rel="icon" type="image/png" href="assets/app-icon.png">
     <link rel="apple-touch-icon" href="assets/app-icon.png">
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=4">
   </head>
   <body>
     <header class="header" role="banner">
@@ -48,7 +48,7 @@
           <img src="assets/website-logo.png" alt="neema" class="hero-logo-img" width="1024" height="384">
         </h1>
         <h2 class="hero-headline">A calm terminal and file tree for agents.</h2>
-        <p class="hero-subtitle">A minimal rust workbench for files, code and cli agents. Pure black, oxanium typography, a real pty terminal and a tiny editor, with no extra chrome.</p>
+        <p class="hero-subtitle">A minimal rust workbench for files, code and cli agents. 21 themes, oxanium typography, real pty terminals you can split side by side, and a tiny editor, with no extra chrome.</p>
         <div class="hero-buttons">
           <a href="https://github.com/zuck30/neema/releases/latest" class="btn btn-primary" data-download="dmg" target="_blank" rel="noopener">
             Download for macOS<span class="btn-arrow" aria-hidden="true"></span>
@@ -58,10 +58,13 @@
         </div>
       </section>
 
-      <section class="section screenshot-section" aria-label="neema workbench screenshot">
+      <section class="section screenshot-section" aria-label="neema workbench screenshots">
         <div class="wrapper">
           <figure class="shot-frame">
             <img src="assets/mimo.webp?v=1" alt="neema workbench showing the file explorer and a cli agent running in the terminal" width="3023" height="1895">
+          </figure>
+          <figure class="shot-frame">
+            <img src="assets/multiple-terminals.webp?v=1" alt="neema terminal panel split into multiple terminals running separate sessions and cli agents side by side" width="3023" height="1890">
           </figure>
         </div>
       </section>
@@ -82,8 +85,8 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>Pure black rust workbench</td>
-                  <td>A native desktop shell built with rust, tauri and leptos. Oxanium interface font, flat icon buttons and a black palette that keeps the focus on your work.</td>
+                  <td>Rust workbench</td>
+                  <td>A native desktop shell built with rust, tauri and leptos. Oxanium interface font, flat icon buttons and a themeable palette: 21 built-in themes cover dark, light, high contrast and colorful looks, so the workbench is never locked to one background.</td>
                 </tr>
                 <tr>
                   <td>Lazy file explorer</td>
@@ -100,6 +103,10 @@
                 <tr>
                   <td>Real pty terminal</td>
                   <td>Starts your login shell on a real pty with TERM=xterm-256color, colours, mouse support, bracketed paste and full-screen programs such as vim, htop or any cli agent.</td>
+                </tr>
+                <tr>
+                  <td>Multiple terminals</td>
+                  <td>Press ⌘\ to split the terminal side by side. Every pane is its own shell session, so you can keep several terminals, sessions and cli agents running in one compact panel instead of juggling separate windows.</td>
                 </tr>
                 <tr>
                   <td>Built for agents</td>
@@ -188,6 +195,7 @@
                 <tr><td><kbd>⌘S</kbd></td><td>Save active editor tab</td></tr>
                 <tr><td><kbd>⌘B</kbd></td><td>Toggle explorer sidebar</td></tr>
                 <tr><td><kbd>⌘J</kbd></td><td>Maximize or restore terminal panel</td></tr>
+                <tr><td><kbd>⌘\</kbd></td><td>Split the terminal into another side-by-side pane</td></tr>
                 <tr><td><kbd>⌘F</kbd></td><td>Focus terminal</td></tr>
                 <tr><td><kbd>⌘K</kbd></td><td>Clear terminal viewport when not in a full-screen app</td></tr>
                 <tr><td><kbd>⌘⇧P</kbd></td><td>Open command palette. Run Preferences: Color Theme to switch themes</td></tr>
