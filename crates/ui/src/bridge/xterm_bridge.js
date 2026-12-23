@@ -34,16 +34,10 @@ const NEEMA_THEME = {
 const MONO_FONT =
   '"SFMono-Regular", "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace';
 
-let term = null;
-let fitAddon = null;
-let containerObserver = null;
-let fitFrame = null;
-let fitTimer = null;
-let lastCols = 0;
-let lastRows = 0;
-let lastAlternate = null;
-let handlers = null;
+// Every terminal split owns one entry, keyed by the pane key from the Rust side.
+const terminals = new Map();
 let pendingAppearance = null;
+let fitTimer = null;
 
 const ZOOM_STORAGE_KEY = 'neema.zoom.v1';
 const MIN_ZOOM = 0.5;
@@ -115,38 +109,40 @@ function base64ToBytes(text) {
   return bytes;
 }
 
-function checkAlternate() {
-  if (!term || !handlers) return;
-  const alternate = term.buffer.active.type === 'alternate';
-  if (alternate !== lastAlternate) {
-    lastAlternate = alternate;
-    handlers.onAlternate(alternate);
-  }
-}
-
-function scheduleFit() {
-  if (fitFrame !== null) return;
-  fitFrame = requestAnimationFrame(() => {
-    fitFrame = null;
-    if (!term || !fitAddon) return;
+function scheduleFit(entry) {
+  if (entry.fitFrame !== null) return;
+  entry.fitFrame = requestAnimationFrame(() => {
+    entry.fitFrame = null;
+    if (!entry.term || !entry.fitAddon) return;
     try {
-      fitAddon.fit();
+      entry.fitAddon.fit();
     } catch {
       return;
     }
-    if (term.cols !== lastCols || term.rows !== lastRows) {
-      lastCols = term.cols;
-      lastRows = term.rows;
-      if (handlers) handlers.onResize(term.cols, term.rows);
+    if (entry.term.cols !== entry.lastCols || entry.term.rows !== entry.lastRows) {
+      entry.lastCols = entry.term.cols;
+      entry.lastRows = entry.term.rows;
+      entry.handlers.onResize(entry.term.cols, entry.term.rows);
     }
   });
 }
 
-function mountTerminal(container, onData, onResize, onAlternate) {
-  if (term || !container) return false;
-  handlers = { onData, onResize, onAlternate };
+function scheduleAllFits() {
+  for (const entry of terminals.values()) scheduleFit(entry);
+}
+
+function checkAlternate(entry) {
+  const alternate = entry.term.buffer.active.type === 'alternate';
+  if (alternate !== entry.lastAlternate) {
+    entry.lastAlternate = alternate;
+    entry.handlers.onAlternate(alternate);
+  }
+}
+
+function mountTerminal(key, container, onData, onResize, onAlternate) {
+  if (terminals.has(key) || !container) return false;
   const appearance = pendingAppearance || {};
-  term = new Terminal({
+  const term = new Terminal({
     theme: appearance.theme || NEEMA_THEME,
     fontFamily: appearance.fontFamily || MONO_FONT,
     fontSize: appearance.fontSize || 13,
@@ -159,7 +155,7 @@ function mountTerminal(container, onData, onResize, onAlternate) {
     rightClickSelectsWord: true,
     macOptionIsMeta: false,
   });
-  fitAddon = new FitAddon();
+  const fitAddon = new FitAddon();
   term.loadAddon(fitAddon);
   term.loadAddon(
     new WebLinksAddon((_event, uri) => {
@@ -172,19 +168,32 @@ function mountTerminal(container, onData, onResize, onAlternate) {
   );
   term.open(container);
 
+  const entry = {
+    key,
+    term,
+    fitAddon,
+    container,
+    observer: null,
+    fitFrame: null,
+    lastCols: 0,
+    lastRows: 0,
+    lastAlternate: null,
+    handlers: { onData, onResize, onAlternate },
+  };
+  terminals.set(key, entry);
+
   term.onData((data) => {
-    if (!handlers) return;
     const bytes = new TextEncoder().encode(data);
-    handlers.onData(bytesToBase64(bytes));
+    entry.handlers.onData(bytesToBase64(bytes));
   });
 
   const sendKeySequence = (sequence, event) => {
     event.preventDefault();
     if (typeof term.input === 'function') {
       term.input(sequence, true);
-    } else if (handlers) {
+    } else {
       const bytes = new TextEncoder().encode(sequence);
-      handlers.onData(bytesToBase64(bytes));
+      entry.handlers.onData(bytesToBase64(bytes));
     }
     return false;
   };
@@ -248,11 +257,11 @@ function mountTerminal(container, onData, onResize, onAlternate) {
   });
 
   if (term.buffer && term.buffer.onBufferChange) {
-    term.buffer.onBufferChange(() => checkAlternate());
+    term.buffer.onBufferChange(() => checkAlternate(entry));
   }
 
-  containerObserver = new ResizeObserver(() => scheduleFit());
-  containerObserver.observe(container);
+  entry.observer = new ResizeObserver(() => scheduleFit(entry));
+  entry.observer.observe(container);
 
   // Fit synchronously once so the shell starts even when rAF is throttled
   // (for example while the window is occluded).
@@ -261,35 +270,70 @@ function mountTerminal(container, onData, onResize, onAlternate) {
   } catch {
     // The observer will retry once the container has real dimensions.
   }
-  lastCols = term.cols;
-  lastRows = term.rows;
-  if (handlers) handlers.onResize(term.cols, term.rows);
-  scheduleFit();
+  entry.lastCols = term.cols;
+  entry.lastRows = term.rows;
+  entry.handlers.onResize(term.cols, term.rows);
+  scheduleFit(entry);
   return true;
 }
 
-function writeBase64(data) {
-  if (!term) return;
-  term.write(base64ToBytes(data), () => checkAlternate());
+function attachTerminal(key, container) {
+  const entry = terminals.get(key);
+  if (!entry || !container) return false;
+  if (entry.container !== container) {
+    entry.container = container;
+    if (entry.term.element) container.appendChild(entry.term.element);
+    if (entry.observer) entry.observer.disconnect();
+    entry.observer = new ResizeObserver(() => scheduleFit(entry));
+    entry.observer.observe(container);
+  }
+  scheduleFit(entry);
+  return true;
 }
 
-function clearTerminal() {
-  if (term) term.clear();
+function writeBase64(key, data) {
+  const entry = terminals.get(key);
+  if (!entry) return;
+  entry.term.write(base64ToBytes(data), () => checkAlternate(entry));
 }
 
-function resetTerminal() {
-  if (!term) return;
-  term.reset();
-  checkAlternate();
-  scheduleFit();
+function clearTerminal(key) {
+  const entry = terminals.get(key);
+  if (entry) entry.term.clear();
 }
 
-function focusTerminal() {
-  if (term) term.focus();
+function resetTerminal(key) {
+  const entry = terminals.get(key);
+  if (!entry) return;
+  entry.term.reset();
+  checkAlternate(entry);
+  scheduleFit(entry);
 }
 
-function pasteText(text) {
-  if (term && typeof text === 'string') term.paste(text);
+function focusTerminal(key) {
+  const entry = terminals.get(key);
+  if (entry) entry.term.focus();
+}
+
+function disposeTerminal(key) {
+  const entry = terminals.get(key);
+  if (!entry) return;
+  if (entry.fitFrame !== null) cancelAnimationFrame(entry.fitFrame);
+  entry.observer.disconnect();
+  entry.term.dispose();
+  terminals.delete(key);
+}
+
+function blurTerminal() {
+  for (const entry of terminals.values()) {
+    if (typeof entry.term.blur === 'function') entry.term.blur();
+  }
+}
+
+function setTerminalInputEnabled(enabled) {
+  for (const entry of terminals.values()) {
+    entry.term.options.disableStdin = !enabled;
+  }
 }
 
 function closeWindow() {
@@ -302,13 +346,15 @@ function assetUrl(path) {
   return convertFileSrc(path, 'neema-asset');
 }
 
-function terminalSize() {
-  return term ? [term.cols, term.rows] : [80, 24];
+function terminalSize(key) {
+  const entry = terminals.get(key);
+  return entry ? [entry.term.cols, entry.term.rows] : [80, 24];
 }
 
-function isAlternate() {
-  if (!term) return false;
-  return term.buffer.active.type === 'alternate';
+function isAlternate(key) {
+  const entry = terminals.get(key);
+  if (!entry) return false;
+  return entry.term.buffer.active.type === 'alternate';
 }
 
 function applyTerminalTheme(themeJson, fontFamily, fontSize, lineHeight) {
@@ -324,11 +370,12 @@ function applyTerminalTheme(themeJson, fontFamily, fontSize, lineHeight) {
     fontSize: Number(fontSize) || 13,
     lineHeight: Number(lineHeight) || 1.35,
   };
-  if (!term) return;
-  term.options.theme = pendingAppearance.theme;
-  term.options.fontFamily = pendingAppearance.fontFamily;
-  term.options.fontSize = pendingAppearance.fontSize;
-  term.options.lineHeight = pendingAppearance.lineHeight;
+  for (const entry of terminals.values()) {
+    entry.term.options.theme = pendingAppearance.theme;
+    entry.term.options.fontFamily = pendingAppearance.fontFamily;
+    entry.term.options.fontSize = pendingAppearance.fontSize;
+    entry.term.options.lineHeight = pendingAppearance.lineHeight;
+  }
   scheduleTerminalFit();
 }
 
@@ -336,27 +383,20 @@ function scheduleTerminalFit() {
   if (fitTimer !== null) clearTimeout(fitTimer);
   fitTimer = setTimeout(() => {
     fitTimer = null;
-    scheduleFit();
+    scheduleAllFits();
   }, 100);
-}
-
-function blurTerminal() {
-  if (term && typeof term.blur === 'function') term.blur();
-}
-
-function setTerminalInputEnabled(enabled) {
-  if (term) term.options.disableStdin = !enabled;
 }
 
 window.__neema = {
   invoke: (command, args) => invoke(command, args ?? {}),
   listen: (event, handler) => listen(event, (received) => handler(received.payload)),
   mountTerminal,
+  attachTerminal,
   writeBase64,
   clearTerminal,
   resetTerminal,
   focusTerminal,
-  pasteText,
+  disposeTerminal,
   closeWindow,
   assetUrl,
   terminalSize,

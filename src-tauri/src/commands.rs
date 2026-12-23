@@ -48,12 +48,14 @@ pub struct FsChangedPayload {
 #[derive(Clone, Debug, Serialize)]
 pub struct PtyOutputPayload {
     pub session_id: u64,
+    pub pane_key: u32,
     pub data: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct PtyExitPayload {
     pub session_id: u64,
+    pub pane_key: u32,
     pub code: Option<i32>,
 }
 
@@ -150,10 +152,10 @@ pub async fn open_folder(
     })
     .await?;
 
-    let previous_session = state.take_session();
+    let previous_sessions = state.take_sessions();
     let previous_watcher = state.replace_watcher(Some(watcher));
     run_blocking(move || {
-        if let Some(session) = previous_session {
+        for session in previous_sessions {
             session.shutdown();
         }
         drop(previous_watcher);
@@ -253,8 +255,11 @@ pub async fn rename_entry(
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub async fn terminal_agent(state: State<'_, AppState>) -> Result<Option<String>, AppError> {
-    let Some(session) = state.active_session() else {
+pub async fn terminal_agent(
+    state: State<'_, AppState>,
+    session_id: u64,
+) -> Result<Option<String>, AppError> {
+    let Some(session) = state.session(SessionId(session_id)) else {
         return Ok(None);
     };
     let Some(shell_pid) = session.pid() else {
@@ -284,6 +289,7 @@ pub async fn spawn_shell(
     cwd: String,
     cols: u16,
     rows: u16,
+    pane_key: u32,
 ) -> Result<u64, AppError> {
     let _guard = state.session_ops.lock().await;
     let root = state.root()?;
@@ -296,25 +302,12 @@ pub async fn spawn_shell(
         return Err(AppError::NotAFolder);
     }
 
-    if let Some(existing) = state.active_session() {
-        if !existing.is_exited() {
-            return Err(AppError::SessionExists);
-        }
-        let stale = state.take_session();
-        run_blocking(move || {
-            if let Some(session) = stale {
-                session.shutdown();
-            }
-            Ok(())
-        })
-        .await?;
-    }
-
     let session_id = state.next_session_id();
     let app_for_output = app.clone();
     let on_output: OutputCallback = Arc::new(move |id: SessionId, data: String| {
         let payload = PtyOutputPayload {
             session_id: id.get(),
+            pane_key,
             data,
         };
         if let Err(error) = app_for_output.emit("pty_output", payload) {
@@ -325,6 +318,7 @@ pub async fn spawn_shell(
     let on_exit: ExitCallback = Arc::new(move |id: SessionId, code: Option<i32>| {
         let payload = PtyExitPayload {
             session_id: id.get(),
+            pane_key,
             code,
         };
         if let Err(error) = app_for_exit.emit("pty_exit", payload) {
@@ -337,7 +331,7 @@ pub async fn spawn_shell(
     })
     .await?;
     state.store_session(session)?;
-    tracing::info!(session_id = session_id.get(), "shell spawned");
+    tracing::info!(session_id = session_id.get(), pane_key, "shell spawned");
     Ok(session_id.get())
 }
 
@@ -352,8 +346,7 @@ pub async fn write_pty(
         AppError::Internal
     })?;
     let session = state
-        .active_session()
-        .filter(|session| session.id() == SessionId(session_id))
+        .session(SessionId(session_id))
         .ok_or(AppError::NoSession)?;
     run_blocking(move || session.write_bytes(&bytes)).await
 }
@@ -366,8 +359,7 @@ pub async fn resize_pty(
     rows: u16,
 ) -> Result<(), AppError> {
     let session = state
-        .active_session()
-        .filter(|session| session.id() == SessionId(session_id))
+        .session(SessionId(session_id))
         .ok_or(AppError::NoSession)?;
     run_blocking(move || session.resize(cols, rows)).await
 }

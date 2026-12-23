@@ -148,7 +148,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>terminal</strong></td>
-    <td style="border: 1px solid #8b949e; padding: 8px;">runs the login shell from `$SHELL` on a real pty, shows the shell name (for example `zsh`) next to the terminal icon in the panel strip, detects the cli agent running under it and shows its name after `Terminal`, forwards binary-safe base64 bytes to xterm.js, coalesces resize events in one animation frame, clears with `⌘K`, maximizes with `⌘J`, and hands the whole workspace to full-screen apps</td>
+    <td style="border: 1px solid #8b949e; padding: 8px;">runs the login shell from `$SHELL` on a real pty, shows the shell name (for example `zsh`) next to the terminal icon in the panel strip, detects the cli agent running under it and shows its name after `Terminal`, forwards binary-safe base64 bytes to xterm.js, coalesces resize events in one animation frame, splits into side-by-side terminals with `⌘\` where each split is its own shell session, clears with `⌘K`, maximizes with `⌘J`, and hands the whole workspace to full-screen apps</td>
   </tr>
   <tr>
     <td style="border: 1px solid #8b949e; padding: 8px;"><strong>watcher</strong></td>
@@ -172,6 +172,7 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">find in the active editor file (⇧Enter / Enter step matches, Esc closes)</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⌥F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">find and replace in the active editor file</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘`</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘\</code></td><td style="border: 1px solid #8b949e; padding: 8px;">split the terminal into another side-by-side pane</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘K</code></td><td style="border: 1px solid #8b949e; padding: 8px;">clear terminal viewport when not in a full-screen app</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧P</code></td><td style="border: 1px solid #8b949e; padding: 8px;">open command palette (run <code>Preferences: Color Theme</code> to switch themes)</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘,</code></td><td style="border: 1px solid #8b949e; padding: 8px;">open workbench settings</td></tr>

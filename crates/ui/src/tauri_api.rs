@@ -151,12 +151,14 @@ pub struct FsChangedPayload {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PtyOutputPayload {
     pub session_id: u64,
+    pub pane_key: u32,
     pub data: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PtyExitPayload {
     pub session_id: u64,
+    pub pane_key: u32,
     pub code: Option<i32>,
 }
 
@@ -281,18 +283,18 @@ pub async fn rename_entry(path: &str, new_name: &str) -> Result<RenamedEntry, Ap
     .await
 }
 
-pub async fn terminal_agent() -> Result<Option<String>, ApiError> {
-    call("terminal_agent", json!({})).await
+pub async fn terminal_agent(session_id: u64) -> Result<Option<String>, ApiError> {
+    call("terminal_agent", json!({ "session_id": session_id })).await
 }
 
 pub async fn get_bootstrap() -> Result<Bootstrap, ApiError> {
     call("get_bootstrap", json!({})).await
 }
 
-pub async fn spawn_shell(cwd: &str, cols: u16, rows: u16) -> Result<u64, ApiError> {
+pub async fn spawn_shell(cwd: &str, cols: u16, rows: u16, pane_key: u32) -> Result<u64, ApiError> {
     call(
         "spawn_shell",
-        json!({ "cwd": cwd, "cols": cols, "rows": rows }),
+        json!({ "cwd": cwd, "cols": cols, "rows": rows, "pane_key": pane_key }),
     )
     .await
 }

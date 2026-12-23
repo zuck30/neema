@@ -409,6 +409,18 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
         return;
     }
 
+    // ⌘\ opens another terminal split, like VS Code.
+    if code == "Backslash" || key == "\\" {
+        event.prevent_default();
+        if !event.repeat() && store.folder.get_untracked().is_some() {
+            if !layout.visible(RegionId::BottomPanel) {
+                layout.set_region_visible(RegionId::BottomPanel, true);
+            }
+            store.split_terminal();
+        }
+        return;
+    }
+
     if store.alternate_screen.get_untracked() {
         return;
     }

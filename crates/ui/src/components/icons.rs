@@ -39,6 +39,17 @@ pub fn CloseIcon() -> impl IntoView {
     }
 }
 
+/// Two side-by-side panes, for splitting the terminal.
+#[component]
+pub fn SplitTerminalIcon() -> impl IntoView {
+    view! {
+        <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" stroke="currentColor" stroke-width="1.3" />
+            <path d="M8 3v10" stroke="currentColor" stroke-width="1.3" />
+        </svg>
+    }
+}
+
 /// macOS-style blue gradient folder.
 #[component]
 pub fn FolderIcon() -> impl IntoView {

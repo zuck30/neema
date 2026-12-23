@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -47,10 +48,10 @@ impl RecentFolders {
     }
 }
 
-/// Single owner of the opened root, live pty session, watcher, and recent list.
+/// Single owner of the opened root, live pty sessions, watcher, and recent list.
 pub struct AppState {
     root: RwLock<Option<PathBuf>>,
-    session: Mutex<Option<Arc<PtySession>>>,
+    sessions: Mutex<HashMap<SessionId, Arc<PtySession>>>,
     watcher: Mutex<Option<WatcherHandle>>,
     recent: Mutex<RecentFolders>,
     config_path: Option<PathBuf>,
@@ -67,7 +68,7 @@ impl AppState {
             .unwrap_or_default();
         Self {
             root: RwLock::new(None),
-            session: Mutex::new(None),
+            sessions: Mutex::new(HashMap::new()),
             watcher: Mutex::new(None),
             recent: Mutex::new(recent),
             config_path,
@@ -120,26 +121,32 @@ impl AppState {
             .unwrap_or_default()
     }
 
-    pub fn active_session(&self) -> Option<Arc<PtySession>> {
-        self.session.lock().ok().and_then(|guard| guard.clone())
+    pub fn session(&self, id: SessionId) -> Option<Arc<PtySession>> {
+        self.sessions
+            .lock()
+            .ok()
+            .and_then(|sessions| sessions.get(&id).cloned())
     }
 
     pub fn store_session(&self, session: Arc<PtySession>) -> Result<(), AppError> {
-        *self.session.lock().map_err(|_| AppError::Internal)? = Some(session);
+        let id = session.id();
+        self.sessions
+            .lock()
+            .map_err(|_| AppError::Internal)?
+            .insert(id, session);
         Ok(())
     }
 
-    pub fn take_session(&self) -> Option<Arc<PtySession>> {
-        self.session.lock().ok().and_then(|mut guard| guard.take())
+    /// Remove and return every live session, for folder switches and shutdown.
+    pub fn take_sessions(&self) -> Vec<Arc<PtySession>> {
+        self.sessions
+            .lock()
+            .map(|mut sessions| sessions.drain().map(|(_, session)| session).collect())
+            .unwrap_or_default()
     }
 
     pub fn take_session_with_id(&self, id: SessionId) -> Option<Arc<PtySession>> {
-        let mut guard = self.session.lock().ok()?;
-        if guard.as_ref().is_some_and(|session| session.id() == id) {
-            guard.take()
-        } else {
-            None
-        }
+        self.sessions.lock().ok()?.remove(&id)
     }
 
     pub fn replace_watcher(&self, watcher: Option<WatcherHandle>) -> Option<WatcherHandle> {
@@ -149,9 +156,9 @@ impl AppState {
         }
     }
 
-    /// Kill the shell and join its threads. Safe to call more than once.
-    pub fn shutdown_session(&self) {
-        if let Some(session) = self.take_session() {
+    /// Kill every shell and join its threads. Safe to call more than once.
+    pub fn shutdown_sessions(&self) {
+        for session in self.take_sessions() {
             session.shutdown();
         }
     }
@@ -164,7 +171,7 @@ impl AppState {
     }
 
     pub fn shutdown(&self) {
-        self.shutdown_session();
+        self.shutdown_sessions();
         self.stop_watcher();
     }
 }
@@ -172,6 +179,42 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pty::{ExitCallback, OutputCallback};
+
+    #[test]
+    fn keeps_multiple_sessions_and_shuts_them_all_down() {
+        let state = AppState::new(None);
+        let output: OutputCallback = Arc::new(|_, _| {});
+        let exit: ExitCallback = Arc::new(|_, _| {});
+        let first = PtySession::spawn(
+            state.next_session_id(),
+            &std::env::temp_dir(),
+            80,
+            24,
+            Arc::clone(&output),
+            Arc::clone(&exit),
+        )
+        .expect("first pty should spawn");
+        let second = PtySession::spawn(
+            state.next_session_id(),
+            &std::env::temp_dir(),
+            80,
+            24,
+            output,
+            exit,
+        )
+        .expect("second pty should spawn");
+        let (first_id, second_id) = (first.id(), second.id());
+        assert_ne!(first_id, second_id);
+        state.store_session(first).expect("store first");
+        state.store_session(second).expect("store second");
+        assert!(state.session(first_id).is_some());
+        assert!(state.session(second_id).is_some());
+
+        state.shutdown_sessions();
+        assert!(state.session(first_id).is_none());
+        assert!(state.session(second_id).is_none());
+    }
 
     #[test]
     fn recent_folders_are_unique_newest_first_and_capped() {

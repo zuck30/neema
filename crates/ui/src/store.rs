@@ -94,6 +94,37 @@ impl ShellStatus {
     }
 }
 
+/// One xterm surface with its own shell session inside the terminal panel.
+///
+/// Splits are stored as a list of these; each field is a signal so adding or
+/// removing a split never re-renders the other terminals.
+#[derive(Clone, Copy)]
+pub struct TerminalPane {
+    pub key: u32,
+    pub session_id: RwSignal<Option<u64>>,
+    pub status: RwSignal<ShellStatus>,
+    pub cols: RwSignal<u16>,
+    pub rows: RwSignal<u16>,
+    /// True once xterm has mounted for this split.
+    pub ready: RwSignal<bool>,
+    /// Whether this terminal currently shows a full-screen app.
+    pub alternate: RwSignal<bool>,
+}
+
+impl TerminalPane {
+    fn new(key: u32, cols: u16, rows: u16) -> Self {
+        Self {
+            key,
+            session_id: RwSignal::new(None),
+            status: RwSignal::new(ShellStatus::Idle),
+            cols: RwSignal::new(cols),
+            rows: RwSignal::new(rows),
+            ready: RwSignal::new(false),
+            alternate: RwSignal::new(false),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AssetKind {
     Image,
@@ -317,12 +348,13 @@ pub struct AppStore {
     pub pending_reveal: RwSignal<Option<PendingReveal>>,
     pub sidebar_visible: RwSignal<bool>,
     pub terminal_maximized: RwSignal<bool>,
-    pub session_id: RwSignal<Option<u64>>,
-    pub ignored_session: RwSignal<Option<u64>>,
-    pub shell_status: RwSignal<ShellStatus>,
-    pub terminal_cols: RwSignal<u16>,
-    pub terminal_rows: RwSignal<u16>,
-    pub terminal_ready: RwSignal<bool>,
+    /// Terminal splits, left to right. Always at least one.
+    pub terminals: RwSignal<Vec<TerminalPane>>,
+    /// Key of the split that owns keyboard focus and the header actions.
+    pub active_terminal: RwSignal<u32>,
+    pub next_terminal_key: RwSignal<u32>,
+    /// Sessions whose exit events should be ignored (folder switches, closes).
+    pub ignored_sessions: RwSignal<Vec<u64>>,
     pub alternate_screen: RwSignal<bool>,
     pub editor_revealed: RwSignal<bool>,
     pub recent_menu_open: RwSignal<bool>,
@@ -359,12 +391,10 @@ impl AppStore {
             pending_reveal: RwSignal::new(None),
             sidebar_visible: RwSignal::new(true),
             terminal_maximized: RwSignal::new(false),
-            session_id: RwSignal::new(None),
-            ignored_session: RwSignal::new(None),
-            shell_status: RwSignal::new(ShellStatus::Idle),
-            terminal_cols: RwSignal::new(80),
-            terminal_rows: RwSignal::new(24),
-            terminal_ready: RwSignal::new(false),
+            terminals: RwSignal::new(vec![TerminalPane::new(1, 80, 24)]),
+            active_terminal: RwSignal::new(1),
+            next_terminal_key: RwSignal::new(2),
+            ignored_sessions: RwSignal::new(Vec::new()),
             alternate_screen: RwSignal::new(false),
             editor_revealed: RwSignal::new(false),
             recent_menu_open: RwSignal::new(false),
@@ -508,23 +538,22 @@ impl AppStore {
         }
         self.busy.set(true);
         self.recent_menu_open.set(false);
-        let previous_folder_open = self.folder.get_untracked().is_some();
-        let previous_session = self.session_id.get_untracked();
-        // Opening a folder shuts down the previous shell on the backend. Mark
-        // that session as ignored *before* the call so its exit event cannot be
-        // mistaken for the user quitting the shell and close the window.
-        if let Some(old_session) = previous_session {
-            self.ignored_session.set(Some(old_session));
+        let previous_sessions: Vec<u64> = self.terminals.with_untracked(|panes| {
+            panes
+                .iter()
+                .filter_map(|pane| pane.session_id.get_untracked())
+                .collect()
+        });
+        // Opening a folder shuts down every shell on the backend. Mark them as
+        // ignored *before* the call so their exit events cannot be mistaken for
+        // the user quitting the shell and close the window.
+        for id in &previous_sessions {
+            self.ignore_session(*id);
         }
         let result = tauri_api::open_folder(&path).await;
         match result {
             Ok(folder) => {
-                self.session_id.set(None);
-                self.shell_status.set(ShellStatus::Idle);
-                if previous_folder_open || previous_session.is_some() {
-                    bridge::reset_terminal();
-                }
-                self.alternate_screen.set(false);
+                self.reset_terminals();
                 self.editor_revealed.set(false);
                 self.terminal_maximized.set(false);
                 self.new_entry_kind.set(None);
@@ -547,10 +576,17 @@ impl AppStore {
                 self.folder.set(Some(folder.clone()));
                 self.tree.reset_for(folder.root.clone());
                 self.tree.spawn_load_root();
-                if self.terminal_ready.get_untracked() {
+                let ready: Vec<u32> = self.terminals.with_untracked(|panes| {
+                    panes
+                        .iter()
+                        .filter(|pane| pane.ready.get_untracked())
+                        .map(|pane| pane.key)
+                        .collect()
+                });
+                for key in ready {
                     let s = self;
                     spawn_local(async move {
-                        if let Err(error) = s.start_shell().await {
+                        if let Err(error) = s.start_shell(key).await {
                             s.show_toast(ToastKind::Error, error.message);
                         }
                     });
@@ -559,12 +595,10 @@ impl AppStore {
                 Ok(())
             }
             Err(error) => {
-                // The backend only fails before replacing the old session, so
-                // it is still alive and should keep receiving output.
-                if previous_session.is_some()
-                    && self.ignored_session.get_untracked() == previous_session
-                {
-                    self.ignored_session.set(None);
+                // The backend only fails before replacing the old sessions, so
+                // they are still alive and should keep receiving output.
+                for id in previous_sessions {
+                    self.unignore_session(id);
                 }
                 self.busy.set(false);
                 Err(error)
@@ -572,35 +606,106 @@ impl AppStore {
         }
     }
 
-    pub fn on_terminal_ready(self) {
-        self.terminal_ready.set(true);
+    /// The split with the given key, if it is still open.
+    pub fn pane(self, key: u32) -> Option<TerminalPane> {
+        self.terminals
+            .with_untracked(|panes| panes.iter().find(|pane| pane.key == key).copied())
     }
 
-    pub fn on_terminal_resize(self, cols: u16, rows: u16) {
-        self.terminal_cols.set(cols);
-        self.terminal_rows.set(rows);
-        if let Some(id) = self.session_id.get_untracked() {
+    pub fn active_pane(self) -> Option<TerminalPane> {
+        let key = self.active_terminal.get_untracked();
+        self.pane(key)
+    }
+
+    pub fn pane_count(self) -> usize {
+        self.terminals.with(Vec::len)
+    }
+
+    /// Add a terminal split beside the existing ones and focus it.
+    pub fn split_terminal(self) {
+        let key = self.next_terminal_key.get_untracked();
+        self.next_terminal_key.set(key.wrapping_add(1));
+        let (cols, rows) = self
+            .active_pane()
+            .map(|pane| (pane.cols.get_untracked(), pane.rows.get_untracked()))
+            .unwrap_or((80, 24));
+        self.terminals
+            .update(|panes| panes.push(TerminalPane::new(key, cols, rows)));
+        self.set_active_terminal(key);
+    }
+
+    /// Close the focused split and stop its shell, keeping at least one split.
+    pub fn close_active_terminal(self) {
+        if self.pane_count() <= 1 {
+            return;
+        }
+        let key = self.active_terminal.get_untracked();
+        let Some(pane) = self.pane(key) else {
+            return;
+        };
+        if let Some(id) = pane.session_id.get_untracked() {
+            self.ignore_session(id);
+            spawn_local(async move {
+                let _ = tauri_api::kill_pty(id).await;
+            });
+        }
+        self.remove_terminal(key);
+    }
+
+    /// Focus one split and mirror its full-screen state to the workbench.
+    pub fn set_active_terminal(self, key: u32) {
+        self.active_terminal.set(key);
+        let alternate = self
+            .pane(key)
+            .map(|pane| pane.alternate.get_untracked())
+            .unwrap_or(false);
+        self.apply_alternate(alternate);
+    }
+
+    fn apply_alternate(self, alternate: bool) {
+        self.alternate_screen.set(alternate);
+        self.editor_revealed.set(false);
+        if alternate {
+            bridge::focus_terminal(self.active_terminal.get_untracked());
+        }
+    }
+
+    pub fn on_terminal_ready(self, key: u32) {
+        if self.active_terminal.get_untracked() == key {
+            bridge::focus_terminal(key);
+        }
+    }
+
+    pub fn on_terminal_resize(self, key: u32, cols: u16, rows: u16) {
+        let Some(pane) = self.pane(key) else {
+            return;
+        };
+        pane.cols.set(cols);
+        pane.rows.set(rows);
+        if let Some(id) = pane.session_id.get_untracked() {
             spawn_local(async move {
                 if let Err(error) = tauri_api::resize_pty(id, cols, rows).await {
                     tracing::debug!(%error, "pty resize failed");
                 }
             });
         } else if self.folder.get_untracked().is_some()
-            && matches!(self.shell_status.get_untracked(), ShellStatus::Idle)
+            && matches!(pane.status.get_untracked(), ShellStatus::Idle)
         {
             spawn_local(async move {
-                if let Err(error) = self.start_shell().await {
+                if let Err(error) = self.start_shell(key).await {
                     self.show_toast(ToastKind::Error, error.message);
                 }
             });
         }
     }
 
-    pub fn on_alternate_screen(self, alternate: bool) {
-        self.alternate_screen.set(alternate);
-        self.editor_revealed.set(false);
-        if alternate {
-            bridge::focus_terminal();
+    pub fn on_alternate_screen(self, key: u32, alternate: bool) {
+        let Some(pane) = self.pane(key) else {
+            return;
+        };
+        pane.alternate.set(alternate);
+        if self.active_terminal.get_untracked() == key {
+            self.apply_alternate(alternate);
         }
     }
 
@@ -616,77 +721,164 @@ impl AppStore {
             || (self.alternate_screen.get() && !self.editor_revealed.get())
     }
 
-    pub async fn start_shell(self) -> Result<(), ApiError> {
-        match self.shell_status.get_untracked() {
+    pub async fn start_shell(self, key: u32) -> Result<(), ApiError> {
+        let Some(pane) = self.pane(key) else {
+            return Ok(());
+        };
+        match pane.status.get_untracked() {
             ShellStatus::Starting | ShellStatus::Running => return Ok(()),
             ShellStatus::Idle | ShellStatus::Exited(_) | ShellStatus::Failed(_) => {}
         }
         let Some(folder) = self.folder.get_untracked() else {
             return Ok(());
         };
-        self.shell_status.set(ShellStatus::Starting);
-        let cols = self.terminal_cols.get_untracked();
-        let rows = self.terminal_rows.get_untracked();
-        match tauri_api::spawn_shell(&folder.root, cols, rows).await {
+        pane.status.set(ShellStatus::Starting);
+        let cols = pane.cols.get_untracked();
+        let rows = pane.rows.get_untracked();
+        match tauri_api::spawn_shell(&folder.root, cols, rows, key).await {
             Ok(id) => {
+                let still_open = self.pane(key).is_some();
                 let current_root = self.folder.get_untracked().map(|current| current.root);
-                if current_root.as_deref() != Some(folder.root.as_str()) {
+                if !still_open || current_root.as_deref() != Some(folder.root.as_str()) {
+                    self.ignore_session(id);
                     let _ = tauri_api::kill_pty(id).await;
                     return Ok(());
                 }
-                self.session_id.set(Some(id));
-                self.shell_status.set(ShellStatus::Running);
-                bridge::focus_terminal();
+                let Some(pane) = self.pane(key) else {
+                    return Ok(());
+                };
+                pane.session_id.set(Some(id));
+                pane.status.set(ShellStatus::Running);
+                if self.active_terminal.get_untracked() == key {
+                    bridge::focus_terminal(key);
+                }
                 Ok(())
             }
             Err(error) => {
-                self.shell_status
-                    .set(ShellStatus::Failed(error.message.clone()));
+                if let Some(pane) = self.pane(key) {
+                    pane.status.set(ShellStatus::Failed(error.message.clone()));
+                }
                 Err(error)
             }
         }
     }
 
-    pub fn restart_shell(self) {
+    pub fn restart_shell(self, key: u32) {
         spawn_local(async move {
-            if let Some(old) = self.session_id.get_untracked() {
-                self.ignored_session.set(Some(old));
+            let Some(pane) = self.pane(key) else {
+                return;
+            };
+            if let Some(old) = pane.session_id.get_untracked() {
+                self.ignore_session(old);
+                let _ = tauri_api::kill_pty(old).await;
             }
-            self.session_id.set(None);
-            self.shell_status.set(ShellStatus::Idle);
-            bridge::reset_terminal();
-            self.alternate_screen.set(false);
-            self.editor_revealed.set(false);
-            if let Err(error) = self.start_shell().await {
+            pane.session_id.set(None);
+            pane.status.set(ShellStatus::Idle);
+            bridge::reset_terminal(key);
+            pane.alternate.set(false);
+            if self.active_terminal.get_untracked() == key {
+                self.apply_alternate(false);
+            }
+            if let Err(error) = self.start_shell(key).await {
                 self.show_toast(ToastKind::Error, error.message);
             }
         });
     }
 
-    fn handle_pty_output(self, payload: PtyOutputPayload) {
-        if self.ignored_session.get_untracked() == Some(payload.session_id) {
-            return;
-        }
-        let current = self.session_id.get_untracked();
-        let accept = match current {
-            Some(id) => id == payload.session_id,
-            None => matches!(self.shell_status.get_untracked(), ShellStatus::Starting),
-        };
-        if accept {
-            bridge::write_base64(&payload.data);
+    fn ignore_session(self, id: u64) {
+        self.ignored_sessions.update(|ids| {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        });
+    }
+
+    fn unignore_session(self, id: u64) {
+        self.ignored_sessions
+            .update(|ids| ids.retain(|ignored| *ignored != id));
+    }
+
+    fn is_ignored(self, id: u64) -> bool {
+        self.ignored_sessions
+            .with_untracked(|ids| ids.contains(&id))
+    }
+
+    /// Clear every split after a folder switch. The backend killed the old
+    /// shells, so each pane starts fresh and spawns again on demand.
+    fn reset_terminals(self) {
+        self.terminals.with_untracked(|panes| {
+            for pane in panes {
+                pane.session_id.set(None);
+                pane.status.set(ShellStatus::Idle);
+                pane.alternate.set(false);
+                bridge::reset_terminal(pane.key);
+            }
+        });
+        self.apply_alternate(false);
+    }
+
+    fn remove_terminal(self, key: u32) {
+        bridge::dispose_terminal(key);
+        let was_active = self.active_terminal.get_untracked() == key;
+        let mut next = None;
+        self.terminals.update(|panes| {
+            if let Some(index) = panes.iter().position(|pane| pane.key == key) {
+                panes.remove(index);
+                next = panes
+                    .get(index.min(panes.len().saturating_sub(1)))
+                    .map(|pane| pane.key);
+            }
+        });
+        if was_active {
+            if let Some(next) = next {
+                self.set_active_terminal(next);
+            }
         }
     }
 
-    fn handle_pty_exit(self, payload: PtyExitPayload) {
-        if self.ignored_session.get_untracked() == Some(payload.session_id) {
+    fn handle_pty_output(self, payload: PtyOutputPayload) {
+        if self.is_ignored(payload.session_id) {
             return;
         }
-        if self.session_id.get_untracked() == Some(payload.session_id) {
-            self.ignored_session.set(Some(payload.session_id));
-            self.session_id.set(None);
-            self.shell_status.set(ShellStatus::Exited(payload.code));
-            crate::bridge::close_window();
+        let Some(pane) = self.pane(payload.pane_key) else {
+            return;
+        };
+        match pane.session_id.get_untracked() {
+            Some(id) if id != payload.session_id => return,
+            Some(_) => {}
+            // Output can arrive before the spawn response; the pane key in the
+            // payload makes the association exact.
+            None => pane.session_id.set(Some(payload.session_id)),
         }
+        bridge::write_base64(payload.pane_key, &payload.data);
+    }
+
+    fn handle_pty_exit(self, payload: PtyExitPayload) {
+        if self.is_ignored(payload.session_id) {
+            self.unignore_session(payload.session_id);
+            return;
+        }
+        let Some(pane) = self.pane(payload.pane_key) else {
+            return;
+        };
+        match pane.session_id.get_untracked() {
+            Some(id) if id != payload.session_id => return,
+            Some(_) => {}
+            None if matches!(pane.status.get_untracked(), ShellStatus::Starting) => {}
+            None => return,
+        }
+        pane.session_id.set(None);
+        pane.status.set(ShellStatus::Exited(payload.code));
+        // Keep the terminal-first behavior for the last shell, and just close
+        // the split when others remain.
+        if self.pane_count() <= 1 {
+            crate::bridge::close_window();
+            return;
+        }
+        self.remove_terminal(payload.pane_key);
+        spawn_local(async move {
+            let _ = tauri_api::kill_pty(payload.session_id).await;
+        });
     }
 
     fn handle_fs_changed(self, payload: FsChangedPayload) {
@@ -731,8 +923,11 @@ impl AppStore {
         });
     }
 
-    pub fn send_raw_input(self, base64_data: String) {
-        let Some(id) = self.session_id.get_untracked() else {
+    pub fn send_raw_input(self, key: u32, base64_data: String) {
+        let Some(id) = self
+            .pane(key)
+            .and_then(|pane| pane.session_id.get_untracked())
+        else {
             return;
         };
         spawn_local(async move {
@@ -1419,7 +1614,7 @@ impl AppStore {
 
     pub fn focus_terminal_shortcut(self) {
         if self.folder.get_untracked().is_some() {
-            bridge::focus_terminal();
+            bridge::focus_terminal(self.active_terminal.get_untracked());
         }
     }
 
@@ -1427,7 +1622,7 @@ impl AppStore {
         if self.alternate_screen.get_untracked() {
             return;
         }
-        bridge::clear_terminal();
+        bridge::clear_terminal(self.active_terminal.get_untracked());
     }
 }
 
