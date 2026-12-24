@@ -7,6 +7,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use crate::bridge;
 use crate::diagnostics::{analyze_file, Diagnostic, DiagnosticSeverity};
+use crate::layout::{LayoutState, RegionId};
 use crate::tauri_api::{
     self, ApiError, DragDropPayload, FsChangedPayload, GitFileStatus, OpenedFolder, PtyExitPayload,
     PtyOutputPayload,
@@ -1612,9 +1613,43 @@ impl AppStore {
             .update(|maximized| *maximized = !*maximized);
     }
 
+    pub fn show_terminal_panel(self, layout: LayoutState) {
+        if !layout.visible(RegionId::BottomPanel) {
+            layout.set_region_visible(RegionId::BottomPanel, true);
+            bridge::schedule_terminal_fit();
+        }
+    }
+
+    pub fn hide_terminal_panel(self, layout: LayoutState) {
+        self.terminal_maximized.set(false);
+        if self.alternate_screen.get_untracked() {
+            self.editor_revealed.set(true);
+        }
+        layout.set_region_visible(RegionId::BottomPanel, false);
+    }
+
+    pub fn toggle_terminal_panel(self, layout: LayoutState) {
+        if layout.visible(RegionId::BottomPanel) {
+            self.hide_terminal_panel(layout);
+        } else {
+            self.show_terminal_panel(layout);
+        }
+    }
+
     pub fn focus_terminal_shortcut(self) {
         if self.folder.get_untracked().is_some() {
-            bridge::focus_terminal(self.active_terminal.get_untracked());
+            let key = self.active_terminal.get_untracked();
+            if let Some(window) = web_sys::window() {
+                let callback = Closure::once_into_js(move || {
+                    bridge::focus_terminal(key);
+                });
+                let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
+                    callback.unchecked_ref(),
+                    0,
+                );
+            } else {
+                bridge::focus_terminal(key);
+            }
         }
     }
 

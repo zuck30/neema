@@ -9,6 +9,7 @@ use tauri::{Manager, Runtime};
 use crate::error::AppError;
 use crate::paths::resolve_existing_in_root;
 use crate::state::AppState;
+use crate::wallpaper::resolve_wallpaper_asset;
 
 /// Custom protocol used by the webview to load previewable assets.
 pub const SCHEME: &str = "neema-asset";
@@ -111,16 +112,19 @@ fn error_response(status: StatusCode, message: &str) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-/// Serve a previewable asset from inside the currently opened root.
+/// Serve a previewable asset from the wallpaper cache or the currently opened root.
 pub fn serve<R: Runtime>(
     app: &tauri::AppHandle<R>,
     request: &Request<Vec<u8>>,
 ) -> Response<Vec<u8>> {
+    let target = decode_asset_path(request.uri().path());
+    if let Some(canonical) = resolve_wallpaper_asset(app, &target) {
+        return serve_canonical(&canonical, request);
+    }
     let state = app.state::<AppState>();
     let Ok(root) = state.root() else {
         return error_response(StatusCode::FORBIDDEN, "no folder is open");
     };
-    let target = decode_asset_path(request.uri().path());
     let canonical = match resolve_existing_in_root(&root, &target) {
         Ok(path) => path,
         Err(AppError::OutsideFolder) => {
@@ -128,10 +132,14 @@ pub fn serve<R: Runtime>(
         }
         Err(_) => return error_response(StatusCode::NOT_FOUND, "asset not found"),
     };
-    let Some(mime) = mime_for_path(&canonical) else {
+    serve_canonical(&canonical, request)
+}
+
+fn serve_canonical(canonical: &Path, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let Some(mime) = mime_for_path(canonical) else {
         return error_response(StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported asset type");
     };
-    let metadata = match std::fs::metadata(&canonical) {
+    let metadata = match std::fs::metadata(canonical) {
         Ok(metadata) if metadata.is_file() => metadata,
         _ => return error_response(StatusCode::NOT_FOUND, "asset not found"),
     };
@@ -171,7 +179,7 @@ pub fn serve<R: Runtime>(
         }
     };
     let byte_count = if length == 0 { 0 } else { end - start + 1 };
-    let mut file = match File::open(&canonical) {
+    let mut file = match File::open(canonical) {
         Ok(file) => file,
         Err(_) => return error_response(StatusCode::NOT_FOUND, "asset not found"),
     };

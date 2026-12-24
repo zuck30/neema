@@ -5,9 +5,12 @@ use wasm_bindgen_futures::spawn_local;
 use crate::fonts::CODING_FONTS;
 use crate::layout::{
     list_profiles_with, Density, DockSide, LayoutState, RegionConfig, RegionId, SettingsTab,
-    ThemeTokens, MAX_CORNER_RADIUS, MAX_FONT_SIZE, MAX_ICON_SIZE, MAX_UI_SCALE, MIN_FONT_SIZE,
-    MIN_ICON_SIZE, MIN_UI_SCALE,
+    ThemeTokens, WallpaperFit, MAX_CORNER_RADIUS, MAX_FONT_SIZE, MAX_ICON_SIZE, MAX_UI_SCALE,
+    MAX_WALLPAPER_BLUR, MAX_WALLPAPER_DIM, MAX_WALLPAPER_PANEL_OPACITY, MIN_FONT_SIZE,
+    MIN_ICON_SIZE, MIN_UI_SCALE, MIN_WALLPAPER_PANEL_OPACITY,
 };
+
+use super::wallpaper::wallpaper_url;
 
 const THEME_COLORS: &[(&str, &str)] = &[
     ("surfaces.bg", "Background"),
@@ -67,7 +70,12 @@ const SHORTCUTS: &[(&str, &str, &str)] = &[
     ("⌘⇧O", "Reopen last folder", ""),
     ("⌘S", "Save active editor tab", ""),
     ("⌘B", "Toggle explorer", ""),
-    ("⌘J", "Maximize or restore terminal panel", ""),
+    (
+        "⌘J",
+        "Maximize or restore terminal panel",
+        "Shows the panel first if hidden.",
+    ),
+    ("⌘⇧J", "Show or hide terminal panel", ""),
     ("⌘K", "Clear terminal viewport", ""),
     ("⌘`", "Focus terminal", ""),
     (
@@ -389,6 +397,8 @@ pub fn SettingsPanel() -> impl IntoView {
     let profile_error = RwSignal::new(None::<String>);
     let advanced_export = RwSignal::new(String::new());
     let advanced_error = RwSignal::new(None::<String>);
+    let wallpaper_error = RwSignal::new(None::<String>);
+    let wallpaper_picking = RwSignal::new(false);
 
     let on_dialog_keydown = move |event: web_sys::KeyboardEvent| {
         if event.key() == "Escape" {
@@ -689,6 +699,180 @@ pub fn SettingsPanel() -> impl IntoView {
                                     1.0,
                                     "Icon size",
                                 )}
+
+                                <h3 class="settings-section-title">"Wallpaper"</h3>
+                                {move || match layout.wallpaper_file.get() {
+                                    Some(info) => {
+                                        let preview = format!(
+                                            "background-image: url(\"{}\");",
+                                            wallpaper_url(&info),
+                                        );
+                                        view! {
+                                            <div class="wallpaper-setting-preview">
+                                                <div class="wallpaper-thumb" style=preview></div>
+                                                <div class="wallpaper-meta">
+                                                    <span class="wallpaper-name">{info.name.clone()}</span>
+                                                    <span class="wallpaper-hint">
+                                                        "Copied to neema's config folder on this device."
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        }
+                                            .into_any()
+                                    }
+                                    None => {
+                                        view! {
+                                            <p class="settings-note">
+                                                "Choose an image from your device to use as the workbench background. The image is copied into neema's config folder."
+                                            </p>
+                                        }
+                                            .into_any()
+                                    }
+                                }}
+                                <div class="settings-button-row">
+                                    <button
+                                        type="button"
+                                        class="btn subtle small"
+                                        disabled=move || wallpaper_picking.get()
+                                        on:click=move |_| {
+                                            if wallpaper_picking.get_untracked() {
+                                                return;
+                                            }
+                                            wallpaper_picking.set(true);
+                                            wallpaper_error.set(None);
+                                            spawn_local(async move {
+                                                let result = crate::tauri_api::pick_wallpaper().await;
+                                                wallpaper_picking.set(false);
+                                                match result {
+                                                    Ok(Some(info)) => {
+                                                        if layout.settings_open.get_untracked() {
+                                                            layout.wallpaper_file.set(Some(info));
+                                                            layout.announce("Wallpaper updated");
+                                                        } else if let Err(error) =
+                                                            crate::tauri_api::discard_wallpaper().await
+                                                        {
+                                                            tracing::warn!(%error, "could not discard wallpaper");
+                                                        }
+                                                    }
+                                                    Ok(None) => {}
+                                                    Err(error) => wallpaper_error.set(Some(error.message)),
+                                                }
+                                            });
+                                        }
+                                    >
+                                        {move || {
+                                            if wallpaper_picking.get() {
+                                                "Choosing…"
+                                            } else if layout.wallpaper_file.get().is_some() {
+                                                "Change image…"
+                                            } else {
+                                                "Choose image…"
+                                            }
+                                        }}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn subtle small"
+                                        disabled=move || layout.wallpaper_file.get().is_none()
+                                        on:click=move |_| {
+                                            layout.wallpaper_file.set(None);
+                                            wallpaper_error.set(None);
+                                        }
+                                    >
+                                        "Remove wallpaper"
+                                    </button>
+                                </div>
+                                {move || {
+                                    wallpaper_error
+                                        .get()
+                                        .map(|error| view! { <p class="setting-error" role="alert">{error}</p> })
+                                }}
+                                <div class="setting-row">
+                                    <span class="setting-label">"Show wallpaper"</span>
+                                    <label class="setting-check">
+                                        <input
+                                            type="checkbox"
+                                            prop:checked=move || layout.layout.with(|l| l.wallpaper.enabled)
+                                            on:change=move |event| {
+                                                let enabled = event_target_checked(&event);
+                                                layout.update_wallpaper(|wallpaper| wallpaper.enabled = enabled);
+                                            }
+                                        />
+                                        <span>"Enabled"</span>
+                                    </label>
+                                </div>
+                                <label class="setting-row">
+                                    <span class="setting-label">"Image fit"</span>
+                                    <select
+                                        class="setting-input"
+                                        prop:value=move || {
+                                            match layout.layout.with(|l| l.wallpaper.fit) {
+                                                WallpaperFit::Cover => "cover",
+                                                WallpaperFit::Contain => "contain",
+                                                WallpaperFit::Stretch => "stretch",
+                                                WallpaperFit::Center => "center",
+                                                WallpaperFit::Tile => "tile",
+                                            }
+                                        }
+                                        on:change=move |event| {
+                                            let fit = match event_target_value(&event).as_str() {
+                                                "contain" => WallpaperFit::Contain,
+                                                "stretch" => WallpaperFit::Stretch,
+                                                "center" => WallpaperFit::Center,
+                                                "tile" => WallpaperFit::Tile,
+                                                _ => WallpaperFit::Cover,
+                                            };
+                                            layout.update_wallpaper(|wallpaper| wallpaper.fit = fit);
+                                        }
+                                    >
+                                        <option value="cover">"Cover"</option>
+                                        <option value="contain">"Contain"</option>
+                                        <option value="stretch">"Stretch"</option>
+                                        <option value="center">"Center"</option>
+                                        <option value="tile">"Tile"</option>
+                                    </select>
+                                </label>
+                                {slider_input(
+                                    move || format!("{:.0}", layout.layout.with(|l| l.wallpaper.dim * 100.0)),
+                                    move || format!("{:.0}%", layout.layout.with(|l| l.wallpaper.dim * 100.0)),
+                                    move |value| layout.update_wallpaper(|wallpaper| {
+                                        wallpaper.dim = value as f32
+                                    }),
+                                    0.0,
+                                    f64::from(MAX_WALLPAPER_DIM * 100.0),
+                                    5.0,
+                                    "Wallpaper dim",
+                                )}
+                                {slider_input(
+                                    move || format!("{:.0}", layout.layout.with(|l| l.wallpaper.blur)),
+                                    move || format!("{:.0}px", layout.layout.with(|l| l.wallpaper.blur)),
+                                    move |value| layout.update_wallpaper(|wallpaper| {
+                                        wallpaper.blur = value as f32
+                                    }),
+                                    0.0,
+                                    f64::from(MAX_WALLPAPER_BLUR),
+                                    1.0,
+                                    "Wallpaper blur",
+                                )}
+                                {slider_input(
+                                    move || format!("{:.2}", layout.layout.with(|l| l.wallpaper.panel_opacity)),
+                                    move || {
+                                        format!(
+                                            "{:.0}%",
+                                            layout.layout.with(|l| l.wallpaper.panel_opacity * 100.0),
+                                        )
+                                    },
+                                    move |value| layout.update_wallpaper(|wallpaper| {
+                                        wallpaper.panel_opacity = value as f32
+                                    }),
+                                    f64::from(MIN_WALLPAPER_PANEL_OPACITY),
+                                    f64::from(MAX_WALLPAPER_PANEL_OPACITY),
+                                    0.05,
+                                    "Panel opacity",
+                                )}
+                                <p class="settings-note">
+                                    "Lower panel opacity shows more wallpaper; the image is dimmed with the theme background color."
+                                </p>
 
                                 <h3 class="settings-section-title">"Theme colors"</h3>
                                 <div class="color-grid">

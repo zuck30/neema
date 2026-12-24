@@ -3767,3 +3767,320 @@ textarea:focus-visible,
   background: transparent;
   color: var(--text);
 }
+
+/* Wallpaper */
+
+.app-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--editor-bg);
+}
+
+.app-root > .app-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.wallpaper-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--editor-bg);
+}
+
+.wallpaper-image {
+  position: absolute;
+  inset: calc(var(--wallpaper-blur, 0px) * -2);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  filter: blur(var(--wallpaper-blur, 0px));
+}
+
+.wallpaper-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--wallpaper-scrim, transparent);
+}
+
+.wallpaper-setting-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.wallpaper-thumb {
+  width: 132px;
+  height: 74px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-radius);
+  background-color: var(--bg-elevated);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.wallpaper-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wallpaper-name {
+  max-width: 460px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallpaper-hint {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+body[data-wallpaper="true"] .app-shell {
+  background: transparent;
+}
+
+body[data-wallpaper="true"] .titlebar,
+body[data-wallpaper="true"] .activitybar,
+body[data-wallpaper="true"] .sidebar,
+body[data-wallpaper="true"] .statusbar,
+body[data-wallpaper="true"] .welcome {
+  background: var(--wallpaper-panel);
+  backdrop-filter: var(--blur-surface);
+  -webkit-backdrop-filter: var(--blur-surface);
+}
+
+body[data-wallpaper="true"] .main-area {
+  background: transparent;
+}
+
+body[data-wallpaper="true"] .editor-pane {
+  background: var(--wallpaper-editor);
+  backdrop-filter: var(--blur-surface);
+  -webkit-backdrop-filter: var(--blur-surface);
+}
+
+body[data-wallpaper="true"] .editor-body,
+body[data-wallpaper="true"] .editor-surface,
+body[data-wallpaper="true"] .line-gutter,
+body[data-wallpaper="true"] .editor-code,
+body[data-wallpaper="true"] .breadcrumbs,
+body[data-wallpaper="true"] .markdown-preview,
+body[data-wallpaper="true"] .asset-preview,
+body[data-wallpaper="true"] .editor-empty {
+  background: transparent;
+}
+
+body[data-wallpaper="true"] .tabs-bar,
+body[data-wallpaper="true"] .tab {
+  background: var(--wallpaper-panel-alt);
+}
+
+body[data-wallpaper="true"] .tab.active {
+  background: var(--wallpaper-editor);
+}
+
+body[data-wallpaper="true"] .terminal-pane,
+body[data-wallpaper="true"] .panel-header,
+body[data-wallpaper="true"] .terminal-body {
+  background: var(--wallpaper-panel);
+}
+
+body[data-wallpaper="true"] .terminal-pane {
+  backdrop-filter: var(--blur-surface);
+  -webkit-backdrop-filter: var(--blur-surface);
+}
+
+/* Collapsed terminal panel restore bar */
+
+.terminal-collapsed-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 28px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-radius);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.terminal-collapsed-bar:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.terminal-collapsed-bar:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.terminal-collapsed-bar .flaticon {
+  width: 14px;
+  height: 14px;
+  opacity: 0.75;
+}
+
+.terminal-collapsed-hint {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body[data-wallpaper="true"] .terminal-collapsed-bar {
+  background: var(--wallpaper-panel);
+  backdrop-filter: var(--blur-surface);
+  -webkit-backdrop-filter: var(--blur-surface);
+}
+
+/* Dotted file tab strip and active underline */
+
+.tabs-bar {
+  border-bottom: 1px dotted var(--border-strong);
+}
+
+.tab.active {
+  border-bottom: 2px dotted var(--focus-ring);
+}
+
+body[data-wallpaper="true"] .tabs-bar {
+  border-bottom-color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+
+/* Dotted terminal panel strip and active split underline */
+
+.panel-header {
+  border-bottom: 1px dotted var(--border-strong);
+}
+
+.terminal-split + .terminal-split {
+  border-left: 1px dotted var(--border-strong);
+}
+
+.terminal-split.active {
+  box-shadow: none;
+  border-top: 2px dotted var(--accent-bright);
+}
+
+body[data-wallpaper="true"] .panel-header,
+body[data-wallpaper="true"] .terminal-split + .terminal-split {
+  border-color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+
+/* All workbench strip and panel separator lines stay dotted */
+
+.titlebar {
+  border-bottom: 1px dotted var(--border-strong);
+}
+
+.activitybar {
+  border-right: 1px dotted var(--border-strong);
+}
+
+.sidebar,
+.editor-pane,
+.terminal-pane,
+.welcome {
+  border: 1px dotted var(--border-strong);
+}
+
+.breadcrumbs {
+  border-bottom: 1px dotted var(--border-strong);
+}
+
+.statusbar {
+  border-top: 1px dotted var(--border-strong);
+}
+
+.status-item + .status-item {
+  box-shadow: none;
+  border-left: 1px dotted var(--border-strong);
+}
+
+.floating-window {
+  border: 1px dotted var(--border-strong);
+}
+
+.floating-titlebar {
+  border-bottom: 1px dotted var(--border-strong);
+}
+
+.terminal-collapsed-bar {
+  border: 1px dotted var(--border-strong);
+}
+
+.resize-handle-v::before {
+  width: 1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--border-strong) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.resize-handle-h::before {
+  height: 1px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--border-strong) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.resize-handle-v:hover::before,
+.resize-handle-v.dragging::before,
+.resize-handle-v:focus-visible::before {
+  width: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--focus-ring) 60%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.resize-handle-h:hover::before,
+.resize-handle-h.dragging::before,
+.resize-handle-h:focus-visible::before {
+  height: 2px;
+  background: repeating-linear-gradient(
+    to right,
+    color-mix(in srgb, var(--focus-ring) 60%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+/* Slightly narrower dock activity bar, default button sizing kept */
+
+.activitybar {
+  width: 46px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.activity-btn {
+  width: 44px;
+  height: 44px;
+}

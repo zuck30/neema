@@ -44,8 +44,13 @@ fn palette_commands() -> Vec<PaletteCommand> {
         },
     ];
     for region in RegionId::ALL {
+        let label = if region == RegionId::BottomPanel {
+            "Show/Hide Terminal Panel".to_owned()
+        } else {
+            format!("Show/Hide {}", region.label())
+        };
         commands.push(PaletteCommand {
-            label: format!("Show/Hide {}", region.label()),
+            label,
             action: PaletteAction::ToggleRegion(region),
         });
     }

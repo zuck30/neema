@@ -39,6 +39,17 @@ pub fn CloseIcon() -> impl IntoView {
     }
 }
 
+/// Hide a panel with a downward chevron inside its frame.
+#[component]
+pub fn HidePanelIcon() -> impl IntoView {
+    view! {
+        <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3" />
+            <path d="M5.5 8.2 8 10.7l2.5-2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    }
+}
+
 /// Two side-by-side panes, for splitting the terminal.
 #[component]
 pub fn SplitTerminalIcon() -> impl IntoView {

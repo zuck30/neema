@@ -7,7 +7,7 @@ use crate::layout::{LayoutState, RegionId};
 use crate::store::{AppStore, ShellStatus, TerminalPane as TerminalPaneState};
 use crate::{bridge, tauri_api};
 
-use super::icons::{CloseIcon, SplitTerminalIcon};
+use super::icons::{CloseIcon, HidePanelIcon, SplitTerminalIcon};
 use super::region_header::RegionHeader;
 
 #[component]
@@ -108,7 +108,7 @@ pub fn TerminalPane() -> impl IntoView {
                             if store.terminal_maximized.get() {
                                 "Restore Panel Size"
                             } else {
-                                "Maximize Panel Size"
+                                "Maximize Panel Size (⌘J)"
                             }
                         }
                         aria-label="toggle panel size"
@@ -119,6 +119,14 @@ pub fn TerminalPane() -> impl IntoView {
                             src="/flaticon-up-arrow.png"
                             alt=""
                         />
+                    </button>
+                    <button
+                        class="icon-btn small"
+                        on:click=move |_| store.hide_terminal_panel(layout)
+                        title="Hide Terminal (⌘⇧J)"
+                        aria-label="hide terminal panel"
+                    >
+                        <HidePanelIcon />
                     </button>
                     <Show when=move || { store.pane_count() > 1 }>
                         <button

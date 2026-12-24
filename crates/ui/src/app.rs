@@ -14,9 +14,10 @@ use crate::components::terminal_pane::TerminalPane;
 use crate::components::theme_picker::ThemePicker;
 use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
+use crate::components::wallpaper::WallpaperLayer;
 use crate::components::welcome::WelcomeScreen;
 use crate::layout::{DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP};
-use crate::store::{AppStore, SidebarView, ToastKind};
+use crate::store::{AppStore, SidebarView};
 
 fn maximized_class(region: RegionId) -> &'static str {
     match region {
@@ -36,7 +37,18 @@ pub fn App() -> impl IntoView {
     provide_context(store);
     provide_context(layout);
     layout.install_persistence();
+    layout.start_wallpaper();
     store.start();
+    Effect::new(move |_| {
+        if !layout.visible(RegionId::BottomPanel) {
+            if store.terminal_maximized.get_untracked() {
+                store.terminal_maximized.set(false);
+            }
+            if store.alternate_screen.get_untracked() && !store.editor_revealed.get_untracked() {
+                store.editor_revealed.set(true);
+            }
+        }
+    });
 
     let key_listener = window_event_listener(ev::keydown, move |event| {
         handle_shortcut(store, layout, &event);
@@ -100,154 +112,178 @@ pub fn App() -> impl IntoView {
     };
 
     view! {
-        <div class="app-shell">
-            <Show when=move || {
-                layout.visible(RegionId::TitleBar) && !layout.floating(RegionId::TitleBar)
-            }>
-                <TitleBar />
-            </Show>
-
-            <div class=workbench_class>
+        <div class="app-root">
+            <WallpaperLayer />
+            <div class="app-shell">
                 <Show when=move || {
-                    layout.visible(RegionId::ActivityBar)
-                        && !layout.floating(RegionId::ActivityBar)
+                    layout.visible(RegionId::TitleBar) && !layout.floating(RegionId::TitleBar)
                 }>
-                    <ActivityBar />
+                    <TitleBar />
                 </Show>
 
-                <Show when=move || {
-                    layout.visible(RegionId::Explorer)
-                        && !layout.floating(RegionId::Explorer)
-                }>
-                    {move || match store.sidebar_view.get() {
-                        SidebarView::Explorer => view! { <FileTree /> }.into_any(),
-                        SidebarView::Search => view! { <SearchPanel /> }.into_any(),
-                    }}
-                </Show>
-                <Show when=move || {
-                    layout.visible(RegionId::Explorer)
-                        && !layout.floating(RegionId::Explorer)
-                }>
-                    <VerticalHandle />
-                </Show>
+                <div class=workbench_class>
+                    <Show when=move || {
+                        layout.visible(RegionId::ActivityBar)
+                            && !layout.floating(RegionId::ActivityBar)
+                    }>
+                        <ActivityBar />
+                    </Show>
 
-                <Show when=bottom_side_left>
-                    <div
-                        class="terminal-side left"
-                        style=move || format!("width: {}px", layout.panel_height())
-                    >
-                        <TerminalPane />
-                    </div>
-                </Show>
+                    <Show when=move || {
+                        layout.visible(RegionId::Explorer)
+                            && !layout.floating(RegionId::Explorer)
+                    }>
+                        {move || match store.sidebar_view.get() {
+                            SidebarView::Explorer => view! { <FileTree /> }.into_any(),
+                            SidebarView::Search => view! { <SearchPanel /> }.into_any(),
+                        }}
+                    </Show>
+                    <Show when=move || {
+                        layout.visible(RegionId::Explorer)
+                            && !layout.floating(RegionId::Explorer)
+                    }>
+                        <VerticalHandle />
+                    </Show>
 
-                <main class="main-area">
-                    <Show
-                        when=move || store.folder.get().is_some()
-                        fallback=move || view! { <WelcomeScreen /> }
-                    >
-                        <div class="workspace-column">
-                            <Show when=move || editor_in_main()>
-                                <EditorPane />
-                            </Show>
-                            <Show when=move || resize_handle_visible()>
-                                <HorizontalHandle />
-                            </Show>
-                            <Show when=move || bottom_main()>
-                                <TerminalPane />
-                            </Show>
+                    <Show when=bottom_side_left>
+                        <div
+                            class="terminal-side left"
+                            style=move || format!("width: {}px", layout.panel_height())
+                        >
+                            <TerminalPane />
                         </div>
                     </Show>
-                </main>
 
-                <Show when=bottom_side_right>
-                    <div
-                        class="terminal-side right"
-                        style=move || format!("width: {}px", layout.panel_height())
-                    >
-                        <TerminalPane />
-                    </div>
+                    <main class="main-area">
+                        <Show
+                            when=move || store.folder.get().is_some()
+                            fallback=move || view! { <WelcomeScreen /> }
+                        >
+                            <div class="workspace-column">
+                                <Show when=move || editor_in_main()>
+                                    <EditorPane />
+                                </Show>
+                                <Show when=move || resize_handle_visible()>
+                                    <HorizontalHandle />
+                                </Show>
+                                <Show when=move || bottom_main()>
+                                    <TerminalPane />
+                                </Show>
+                                <Show when=move || !layout.visible(RegionId::BottomPanel)>
+                                    <button
+                                        type="button"
+                                        class="terminal-collapsed-bar"
+                                        title="Show Terminal (⌘⇧J)"
+                                        on:click=move |_| {
+                                            store.show_terminal_panel(layout);
+                                            store.focus_terminal_shortcut();
+                                        }
+                                    >
+                                        <img
+                                            class="flaticon"
+                                            src="/flaticon-terminal.png"
+                                            alt=""
+                                        />
+                                        <span>"Terminal"</span>
+                                        <span class="terminal-collapsed-hint">
+                                            "Show ⌘⇧J"
+                                        </span>
+                                    </button>
+                                </Show>
+                            </div>
+                        </Show>
+                    </main>
+
+                    <Show when=bottom_side_right>
+                        <div
+                            class="terminal-side right"
+                            style=move || format!("width: {}px", layout.panel_height())
+                        >
+                            <TerminalPane />
+                        </div>
+                    </Show>
+                </div>
+
+                <Show when=move || {
+                    layout.visible(RegionId::StatusBar) && !layout.floating(RegionId::StatusBar)
+                }>
+                    <StatusBar />
                 </Show>
+
+                <FloatingLayer />
+                <SettingsPanel />
+                <CommandPalette />
+                <ThemePicker />
+
+                {move || {
+                    layout.drag.get().map(|state| {
+                        let target = state.target;
+                        view! {
+                            <div class="region-drop-layer" aria-hidden="true">
+                                <div
+                                    class="drop-zone drop-left"
+                                    class:active=target == Some(DropTarget::Left)
+                                >
+                                    "Left"
+                                </div>
+                                <div
+                                    class="drop-zone drop-right"
+                                    class:active=target == Some(DropTarget::Right)
+                                >
+                                    "Right"
+                                </div>
+                                <div
+                                    class="drop-zone drop-bottom"
+                                    class:active=target == Some(DropTarget::Bottom)
+                                >
+                                    "Bottom"
+                                </div>
+                                <div
+                                    class="drop-zone drop-float"
+                                    class:active=target == Some(DropTarget::Float)
+                                >
+                                    "Float"
+                                </div>
+                                <div
+                                    class="region-ghost"
+                                    style=format!(
+                                        "left: {}px; top: {}px; width: {}px; height: {}px;",
+                                        state.ghost_x,
+                                        state.ghost_y,
+                                        state.ghost_width,
+                                        state.ghost_height
+                                    )
+                                >
+                                    {state.region.label()}
+                                </div>
+                            </div>
+                        }
+                    })
+                }}
+
+                <div class="sr-only" aria-live="polite" aria-atomic="true">
+                    {move || layout.announcement.get()}
+                </div>
+
+                <ToastView />
+
+                {move || {
+                    store
+                        .busy
+                        .get()
+                        .then(|| view! { <div class="busy-strip" aria-hidden="true"></div> })
+                }}
+
+                {move || {
+                    store.drag_active.get().then(|| {
+                        view! {
+                            <div class="drop-overlay">
+                                <div class="drop-card">"Drop a folder to open"</div>
+                            </div>
+                        }
+                    })
+                }}
             </div>
-
-            <Show when=move || {
-                layout.visible(RegionId::StatusBar) && !layout.floating(RegionId::StatusBar)
-            }>
-                <StatusBar />
-            </Show>
-
-            <FloatingLayer />
-            <SettingsPanel />
-            <CommandPalette />
-            <ThemePicker />
-
-            {move || {
-                layout.drag.get().map(|state| {
-                    let target = state.target;
-                    view! {
-                        <div class="region-drop-layer" aria-hidden="true">
-                            <div
-                                class="drop-zone drop-left"
-                                class:active=target == Some(DropTarget::Left)
-                            >
-                                "Left"
-                            </div>
-                            <div
-                                class="drop-zone drop-right"
-                                class:active=target == Some(DropTarget::Right)
-                            >
-                                "Right"
-                            </div>
-                            <div
-                                class="drop-zone drop-bottom"
-                                class:active=target == Some(DropTarget::Bottom)
-                            >
-                                "Bottom"
-                            </div>
-                            <div
-                                class="drop-zone drop-float"
-                                class:active=target == Some(DropTarget::Float)
-                            >
-                                "Float"
-                            </div>
-                            <div
-                                class="region-ghost"
-                                style=format!(
-                                    "left: {}px; top: {}px; width: {}px; height: {}px;",
-                                    state.ghost_x,
-                                    state.ghost_y,
-                                    state.ghost_width,
-                                    state.ghost_height
-                                )
-                            >
-                                {state.region.label()}
-                            </div>
-                        </div>
-                    }
-                })
-            }}
-
-            <div class="sr-only" aria-live="polite" aria-atomic="true">
-                {move || layout.announcement.get()}
-            </div>
-
-            <ToastView />
-
-            {move || {
-                store
-                    .busy
-                    .get()
-                    .then(|| view! { <div class="busy-strip" aria-hidden="true"></div> })
-            }}
-
-            {move || {
-                store.drag_active.get().then(|| {
-                    view! {
-                        <div class="drop-overlay">
-                            <div class="drop-card">"Drop a folder to open"</div>
-                        </div>
-                    }
-                })
-            }}
         </div>
     }
 }
@@ -359,17 +395,13 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
     let zoom_reset = code == "Digit0" || code == "Numpad0" || key == "0";
     if zoom_in || zoom_out || zoom_reset {
         event.prevent_default();
-        let level = if zoom_in {
-            crate::bridge::zoom_in()
+        if zoom_in {
+            crate::bridge::zoom_in();
         } else if zoom_out {
-            crate::bridge::zoom_out()
+            crate::bridge::zoom_out();
         } else {
-            crate::bridge::zoom_reset()
-        };
-        store.show_toast(
-            ToastKind::Info,
-            format!("Zoom {}%", (level * 100.0).round()),
-        );
+            crate::bridge::zoom_reset();
+        }
         return;
     }
 
@@ -404,6 +436,7 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
     if code == "Backquote" || key == "`" {
         event.prevent_default();
         if !event.repeat() {
+            store.show_terminal_panel(layout);
             store.focus_terminal_shortcut();
         }
         return;
@@ -413,9 +446,7 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
     if code == "Backslash" || key == "\\" {
         event.prevent_default();
         if !event.repeat() && store.folder.get_untracked().is_some() {
-            if !layout.visible(RegionId::BottomPanel) {
-                layout.set_region_visible(RegionId::BottomPanel, true);
-            }
+            store.show_terminal_panel(layout);
             store.split_terminal();
         }
         return;
@@ -463,10 +494,16 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
                 layout.toggle_region(RegionId::Explorer);
             }
         }
-    } else if code == "KeyJ" && !shift {
+    } else if code == "KeyJ" {
         event.prevent_default();
         if !event.repeat() {
-            store.toggle_terminal_maximized();
+            if shift {
+                store.toggle_terminal_panel(layout);
+            } else if layout.visible(RegionId::BottomPanel) {
+                store.toggle_terminal_maximized();
+            } else {
+                store.show_terminal_panel(layout);
+            }
         }
     } else if key == "t" && shift {
         event.prevent_default();

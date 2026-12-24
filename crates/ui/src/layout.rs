@@ -6,6 +6,9 @@ use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::spawn_local;
+
+use crate::tauri_api::{self, WallpaperInfo};
 
 pub const LEGACY_LAYOUT_STORAGE_KEY: &str = "neema.layout.v1";
 pub const LAYOUT_STORAGE_KEY: &str = "neema.workbench.v2";
@@ -36,6 +39,14 @@ pub const MIN_ICON_SIZE: u8 = 10;
 pub const MAX_ICON_SIZE: u8 = 48;
 pub const DEFAULT_SNAP_DISTANCE: f64 = 8.0;
 pub const FLOATING_MOVE_STEP: f64 = 16.0;
+
+pub const DEFAULT_WALLPAPER_DIM: f32 = 0.2;
+pub const MAX_WALLPAPER_DIM: f32 = 0.9;
+pub const DEFAULT_WALLPAPER_BLUR: f32 = 0.0;
+pub const MAX_WALLPAPER_BLUR: f32 = 40.0;
+pub const DEFAULT_WALLPAPER_PANEL_OPACITY: f32 = 0.82;
+pub const MIN_WALLPAPER_PANEL_OPACITY: f32 = 0.35;
+pub const MAX_WALLPAPER_PANEL_OPACITY: f32 = 1.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -181,7 +192,7 @@ impl RegionConfig {
 pub fn default_region_rect(region: RegionId) -> Rect {
     match region {
         RegionId::TitleBar => Rect::new(0.0, 0.0, DEFAULT_VIEWPORT_WIDTH, 38.0),
-        RegionId::ActivityBar => Rect::new(8.0, 46.0, 48.0, 702.0),
+        RegionId::ActivityBar => Rect::new(8.0, 46.0, 46.0, 702.0),
         RegionId::Explorer => Rect::new(56.0, 46.0, SIDEBAR_WIDTH_DEFAULT, 702.0),
         RegionId::Editor => Rect::new(324.0, 46.0, 888.0, 414.0),
         RegionId::BottomPanel => Rect::new(324.0, 468.0, 888.0, PANEL_HEIGHT_DEFAULT),
@@ -192,7 +203,7 @@ pub fn default_region_rect(region: RegionId) -> Rect {
 fn default_region_min(region: RegionId) -> Size {
     match region {
         RegionId::TitleBar => Size::new(320.0, 30.0),
-        RegionId::ActivityBar => Size::new(48.0, 120.0),
+        RegionId::ActivityBar => Size::new(46.0, 120.0),
         RegionId::Explorer => Size::new(SIDEBAR_WIDTH_MIN, 120.0),
         RegionId::Editor => Size::new(240.0, 120.0),
         RegionId::BottomPanel => Size::new(200.0, PANEL_HEIGHT_MIN),
@@ -203,7 +214,7 @@ fn default_region_min(region: RegionId) -> Size {
 fn default_region_max(region: RegionId) -> Option<Size> {
     match region {
         RegionId::Explorer => Some(Size::new(SIDEBAR_WIDTH_MAX, 4000.0)),
-        RegionId::ActivityBar => Some(Size::new(48.0, 4000.0)),
+        RegionId::ActivityBar => Some(Size::new(46.0, 4000.0)),
         RegionId::StatusBar => Some(Size::new(4000.0, 28.0)),
         RegionId::TitleBar => Some(Size::new(4000.0, 52.0)),
         RegionId::BottomPanel | RegionId::Editor => None,
@@ -1301,6 +1312,83 @@ pub fn is_valid_color(value: &str) -> bool {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WallpaperFit {
+    Cover,
+    Contain,
+    Stretch,
+    Center,
+    Tile,
+}
+
+impl WallpaperFit {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Cover => "Cover",
+            Self::Contain => "Contain",
+            Self::Stretch => "Stretch",
+            Self::Center => "Center",
+            Self::Tile => "Tile",
+        }
+    }
+
+    pub fn css_size(self) -> &'static str {
+        match self {
+            Self::Cover => "cover",
+            Self::Contain => "contain",
+            Self::Stretch => "100% 100%",
+            Self::Center | Self::Tile => "auto",
+        }
+    }
+
+    pub fn css_repeat(self) -> &'static str {
+        match self {
+            Self::Tile => "repeat",
+            _ => "no-repeat",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WallpaperSettings {
+    pub enabled: bool,
+    pub fit: WallpaperFit,
+    pub dim: f32,
+    pub blur: f32,
+    pub panel_opacity: f32,
+}
+
+impl Default for WallpaperSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            fit: WallpaperFit::Cover,
+            dim: DEFAULT_WALLPAPER_DIM,
+            blur: DEFAULT_WALLPAPER_BLUR,
+            panel_opacity: DEFAULT_WALLPAPER_PANEL_OPACITY,
+        }
+    }
+}
+
+impl WallpaperSettings {
+    pub fn clamped(&self) -> Result<Self, String> {
+        if !self.dim.is_finite() || !self.blur.is_finite() || !self.panel_opacity.is_finite() {
+            return Err("wallpaper opacity, blur and dim must be finite".into());
+        }
+        Ok(Self {
+            enabled: self.enabled,
+            fit: self.fit,
+            dim: self.dim.clamp(0.0, MAX_WALLPAPER_DIM),
+            blur: self.blur.clamp(0.0, MAX_WALLPAPER_BLUR),
+            panel_opacity: self
+                .panel_opacity
+                .clamp(MIN_WALLPAPER_PANEL_OPACITY, MAX_WALLPAPER_PANEL_OPACITY),
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkbenchLayout {
@@ -1311,6 +1399,8 @@ pub struct WorkbenchLayout {
     pub active_profile: String,
     #[serde(default = "default_theme_name")]
     pub theme_name: String,
+    #[serde(default)]
+    pub wallpaper: WallpaperSettings,
 }
 
 fn default_profile_name() -> String {
@@ -1333,6 +1423,7 @@ impl Default for WorkbenchLayout {
             theme: ThemeTokens::default(),
             active_profile: default_profile_name(),
             theme_name: default_theme_name(),
+            wallpaper: WallpaperSettings::default(),
         }
     }
 }
@@ -1440,6 +1531,7 @@ impl WorkbenchLayout {
         let mut next = self.clone();
         next.global = self.global.clamped()?;
         next.theme = self.theme.validate()?;
+        next.wallpaper = self.wallpaper.clamped()?;
         for region in RegionId::ALL {
             let mut config = next
                 .regions
@@ -2218,6 +2310,22 @@ pub fn theme_css_variables(layout: &WorkbenchLayout) -> Vec<(String, String)> {
         push(name, value);
     }
 
+    let wallpaper = layout.wallpaper.clamped().unwrap_or_default();
+    let panel_alpha = wallpaper.panel_opacity;
+    for (name, color) in [
+        ("--wallpaper-panel", theme.surfaces.bg.as_str()),
+        ("--wallpaper-panel-alt", theme.surfaces.bg_elevated.as_str()),
+        ("--wallpaper-editor", theme.terminal.term_bg.as_str()),
+    ] {
+        let value = hex_to_rgba(color, panel_alpha).unwrap_or_else(|| color.to_owned());
+        push(name, value);
+    }
+    push(
+        "--wallpaper-scrim",
+        hex_to_rgba(&theme.surfaces.bg, wallpaper.dim).unwrap_or_else(|| "transparent".to_owned()),
+    );
+    push("--wallpaper-blur", format!("{:.1}px", wallpaper.blur));
+
     // Aliases keep existing component rules on the same token pipeline.
     push("--editor-bg", theme.terminal.term_bg.clone());
     push("--surface", theme.surfaces.bg.clone());
@@ -2301,6 +2409,15 @@ pub fn apply_workbench_theme(layout: &WorkbenchLayout) {
     );
 }
 
+pub fn set_wallpaper_active(active: bool) {
+    if let Some(body) = web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.body())
+    {
+        let _ = body.set_attribute("data-wallpaper", if active { "true" } else { "false" });
+    }
+}
+
 fn set_body_drag_class(active: bool) {
     if let Some(body) = web_sys::window()
         .and_then(|window| window.document())
@@ -2321,9 +2438,11 @@ fn set_body_drag_class(active: bool) {
 pub struct LayoutState {
     pub layout: RwSignal<WorkbenchLayout>,
     pub profiles: RwSignal<BTreeMap<String, WorkbenchLayout>>,
+    pub wallpaper_file: RwSignal<Option<WallpaperInfo>>,
     pub settings_open: RwSignal<bool>,
     pub settings_tab: RwSignal<SettingsTab>,
     pub settings_snapshot: RwSignal<Option<WorkbenchLayout>>,
+    pub settings_wallpaper_snapshot: RwSignal<Option<Option<WallpaperInfo>>>,
     pub palette_open: RwSignal<bool>,
     pub theme_picker_open: RwSignal<bool>,
     pub theme_picker_snapshot: RwSignal<Option<(String, ThemeTokens)>>,
@@ -2339,6 +2458,7 @@ impl LayoutState {
     pub fn new() -> Self {
         let stored = load_layout_from_storage();
         apply_workbench_theme(&stored);
+        set_wallpaper_active(false);
         let default_docks = [
             DockSide::Bottom,
             DockSide::Left,
@@ -2350,9 +2470,11 @@ impl LayoutState {
         Self {
             layout: RwSignal::new(stored),
             profiles: RwSignal::new(load_profiles_from_storage()),
+            wallpaper_file: RwSignal::new(None),
             settings_open: RwSignal::new(false),
             settings_tab: RwSignal::new(SettingsTab::Appearance),
             settings_snapshot: RwSignal::new(None),
+            settings_wallpaper_snapshot: RwSignal::new(None),
             palette_open: RwSignal::new(false),
             theme_picker_open: RwSignal::new(false),
             theme_picker_snapshot: RwSignal::new(None),
@@ -2369,12 +2491,24 @@ impl LayoutState {
         self.layout.get_untracked()
     }
 
+    pub fn start_wallpaper(self) {
+        spawn_local(async move {
+            match tauri_api::get_wallpaper().await {
+                Ok(info) => self.wallpaper_file.set(info),
+                Err(error) => tracing::warn!(%error, "could not load wallpaper"),
+            }
+        });
+    }
+
     pub fn install_persistence(self) {
         apply_workbench_theme(&self.layout.get_untracked());
         let generation = Rc::new(Cell::new(0_u64));
         Effect::new(move |_| {
             let snapshot = self.layout.get();
+            let wallpaper_active =
+                snapshot.wallpaper.enabled && self.wallpaper_file.get().is_some();
             apply_workbench_theme(&snapshot);
+            set_wallpaper_active(wallpaper_active);
             let current = generation.get().wrapping_add(1);
             generation.set(current);
             let Some(window) = web_sys::window() else {
@@ -2832,6 +2966,15 @@ impl LayoutState {
         });
     }
 
+    pub fn update_wallpaper(self, update: impl FnOnce(&mut WallpaperSettings)) {
+        self.layout.update(|layout| {
+            update(&mut layout.wallpaper);
+            if let Ok(clamped) = layout.wallpaper.clamped() {
+                layout.wallpaper = clamped;
+            }
+        });
+    }
+
     pub fn update_region_config(self, region: RegionId, update: impl FnOnce(&mut RegionConfig)) {
         let (viewport_width, viewport_height) = viewport_size();
         self.layout.update(|layout| {
@@ -2950,12 +3093,16 @@ impl LayoutState {
         let theme_name = self
             .layout
             .with_untracked(|layout| layout.theme_name.clone());
+        let wallpaper = self
+            .layout
+            .with_untracked(|layout| layout.wallpaper.clone());
         let active = self
             .layout
             .with_untracked(|layout| layout.active_profile.clone());
         let next = WorkbenchLayout {
             theme,
             theme_name,
+            wallpaper,
             active_profile: active,
             ..WorkbenchLayout::default()
         };
@@ -2970,6 +3117,7 @@ impl LayoutState {
             layout.theme = ThemeTokens::neema_black();
             layout.theme_name = "Neema Black".into();
             layout.global = LayoutGlobal::default();
+            layout.wallpaper = WallpaperSettings::default();
         });
         self.reclamp_for_viewport();
         self.announce("Theme reset");
@@ -2986,6 +3134,8 @@ impl LayoutState {
     pub fn open_settings(self, tab: SettingsTab) {
         self.settings_snapshot
             .set(Some(self.layout.get_untracked()));
+        self.settings_wallpaper_snapshot
+            .set(Some(self.wallpaper_file.get_untracked()));
         self.settings_tab.set(tab);
         self.settings_open.set(true);
     }
@@ -2994,14 +3144,34 @@ impl LayoutState {
         if let Some(snapshot) = self.settings_snapshot.get_untracked() {
             self.layout.set(snapshot);
         }
+        if let Some(snapshot) = self.settings_wallpaper_snapshot.get_untracked() {
+            self.wallpaper_file.set(snapshot);
+        }
         self.settings_open.set(false);
         self.settings_snapshot.set(None);
+        self.settings_wallpaper_snapshot.set(None);
+        spawn_local(async {
+            if let Err(error) = tauri_api::discard_wallpaper().await {
+                tracing::warn!(%error, "could not discard wallpaper selection");
+            }
+        });
     }
 
     pub fn apply_settings(self) {
-        save_layout_snapshot(&self.layout.get_untracked());
+        let snapshot = self.layout.get_untracked();
+        save_layout_snapshot(&snapshot);
+        let selected = self.wallpaper_file.get_untracked();
         self.settings_open.set(false);
         self.settings_snapshot.set(None);
+        self.settings_wallpaper_snapshot.set(None);
+        let path = selected.as_ref().map(|info| info.path.clone());
+        let name = selected.as_ref().map(|info| info.name.clone());
+        spawn_local(async move {
+            if let Err(error) = tauri_api::commit_wallpaper(path, name).await {
+                tracing::warn!(%error, "could not save wallpaper");
+                self.announce(format!("Could not save wallpaper: {}", error.message));
+            }
+        });
         self.announce("Settings applied");
     }
 
@@ -3242,6 +3412,54 @@ mod tests {
         );
         assert!(lookup("--ansi-bright-magenta").is_some());
         assert!(lookup("--syn-keyword").is_some());
+    }
+
+    #[test]
+    fn clamps_wallpaper_settings_and_emits_wallpaper_variables() {
+        let mut layout = WorkbenchLayout::default();
+        assert_eq!(layout.wallpaper, WallpaperSettings::default());
+        layout.wallpaper.dim = 4.0;
+        layout.wallpaper.blur = 999.0;
+        layout.wallpaper.panel_opacity = 0.0;
+        let clamped = layout.clamped(1000.0, 800.0).expect("clamp");
+        assert_eq!(clamped.wallpaper.dim, MAX_WALLPAPER_DIM);
+        assert_eq!(clamped.wallpaper.blur, MAX_WALLPAPER_BLUR);
+        assert_eq!(clamped.wallpaper.panel_opacity, MIN_WALLPAPER_PANEL_OPACITY);
+
+        let vars = theme_css_variables(&clamped);
+        let lookup = |name: &str| {
+            vars.iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.clone())
+        };
+        assert_eq!(
+            lookup("--wallpaper-panel").as_deref(),
+            Some("rgba(0, 0, 0, 0.350)")
+        );
+        assert_eq!(lookup("--wallpaper-blur").as_deref(), Some("40.0px"));
+        assert!(lookup("--wallpaper-scrim").is_some());
+
+        let mut invalid = WorkbenchLayout::default();
+        invalid.wallpaper.blur = f32::NAN;
+        assert!(invalid.clamped(1000.0, 800.0).is_err());
+    }
+
+    #[test]
+    fn layouts_without_wallpaper_settings_keep_defaults() {
+        let layout = WorkbenchLayout::default();
+        let mut value = serde_json::to_value(&layout).expect("serialize");
+        value.as_object_mut().expect("object").remove("wallpaper");
+        let restored = parse_workbench_layout(&value.to_string()).expect("parse");
+        assert_eq!(restored.wallpaper, WallpaperSettings::default());
+    }
+
+    #[test]
+    fn wallpaper_fit_maps_to_css() {
+        assert_eq!(WallpaperFit::Cover.css_size(), "cover");
+        assert_eq!(WallpaperFit::Contain.css_size(), "contain");
+        assert_eq!(WallpaperFit::Stretch.css_size(), "100% 100%");
+        assert_eq!(WallpaperFit::Tile.css_repeat(), "repeat");
+        assert_eq!(WallpaperFit::Cover.css_repeat(), "no-repeat");
     }
 
     #[test]

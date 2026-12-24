@@ -9,7 +9,7 @@ use super::region_header::RegionHeader;
 #[component]
 pub fn TitleBar() -> impl IntoView {
     let store = expect_context::<AppStore>();
-    let _layout = expect_context::<LayoutState>();
+    let layout = expect_context::<LayoutState>();
 
     view! {
         <header class="titlebar" data-tauri-drag-region="">
@@ -55,6 +55,22 @@ pub fn TitleBar() -> impl IntoView {
             </div>
 
             <div class="titlebar-right" data-tauri-drag-region="">
+                <button
+                    class="icon-btn"
+                    class:active=move || layout.visible(RegionId::BottomPanel)
+                    disabled=move || store.folder.get().is_none()
+                    on:click=move |_| store.toggle_terminal_panel(layout)
+                    title=move || {
+                        if layout.visible(RegionId::BottomPanel) {
+                            "Hide Terminal (⌘⇧J)"
+                        } else {
+                            "Show Terminal (⌘⇧J)"
+                        }
+                    }
+                    aria-label="toggle terminal panel"
+                >
+                    <img class="flaticon" src="/flaticon-terminal.png" alt="" />
+                </button>
                 <button
                     class="icon-btn"
                     disabled=move || store.recent_folders.with(|folders| folders.is_empty())

@@ -19,6 +19,10 @@ use crate::pty::{shell_name, ExitCallback, OutputCallback, PtySession, SessionId
 use crate::search::{replace_in_root, search_in_root, ReplaceResult, SearchResult};
 use crate::state::{AppState, RecentFolders};
 use crate::tree::{list_dir_in_root, DirListing};
+use crate::wallpaper::{
+    cleanup_unreferenced_in, commit_wallpaper_in, copy_into_wallpapers, load_wallpaper_in,
+    wallpaper_dir, WallpaperInfo, WALLPAPER_EXTENSIONS,
+};
 use crate::watch::start_watching;
 
 #[derive(Clone, Debug, Serialize)]
@@ -267,6 +271,69 @@ pub async fn terminal_agent(
     };
     let foreground_pid = session.foreground_pid();
     run_blocking(move || Ok(detect_agent(shell_pid, foreground_pid))).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn pick_wallpaper(app: AppHandle) -> Result<Option<WallpaperInfo>, AppError> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter("Images", WALLPAPER_EXTENSIONS)
+        .pick_file(move |file| {
+            let _ = tx.send(file);
+        });
+    let picked = rx.await.map_err(|error| {
+        tracing::warn!(%error, "wallpaper picker channel closed");
+        AppError::DialogFailed
+    })?;
+    let Some(file_path) = picked else {
+        return Ok(None);
+    };
+    let source = file_path.into_path().map_err(|error| {
+        tracing::warn!(%error, "wallpaper picker returned an unsupported path");
+        AppError::InvalidPath
+    })?;
+    run_blocking(move || {
+        let dir = wallpaper_dir(&app)?;
+        copy_into_wallpapers(&dir, &source).map(Some)
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn get_wallpaper(app: AppHandle) -> Result<Option<WallpaperInfo>, AppError> {
+    run_blocking(move || {
+        let dir = wallpaper_dir(&app)?;
+        let _ = cleanup_unreferenced_in(&dir);
+        Ok(load_wallpaper_in(&dir))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn commit_wallpaper(
+    app: AppHandle,
+    path: Option<String>,
+    name: Option<String>,
+) -> Result<Option<WallpaperInfo>, AppError> {
+    run_blocking(move || {
+        let dir = wallpaper_dir(&app)?;
+        let selected = path.as_deref().map(Path::new);
+        commit_wallpaper_in(&dir, selected, name.as_deref())
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn discard_wallpaper(app: AppHandle) -> Result<(), AppError> {
+    run_blocking(move || {
+        let dir = wallpaper_dir(&app)?;
+        if dir.exists() {
+            cleanup_unreferenced_in(&dir)?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command(rename_all = "snake_case")]

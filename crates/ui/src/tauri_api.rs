@@ -140,6 +140,13 @@ pub struct RenamedEntry {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WallpaperInfo {
+    pub path: String,
+    pub name: String,
+    pub version: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FsChangedPayload {
     pub dirs: Vec<String>,
     #[serde(default)]
@@ -289,6 +296,25 @@ pub async fn terminal_agent(session_id: u64) -> Result<Option<String>, ApiError>
 
 pub async fn get_bootstrap() -> Result<Bootstrap, ApiError> {
     call("get_bootstrap", json!({})).await
+}
+
+pub async fn get_wallpaper() -> Result<Option<WallpaperInfo>, ApiError> {
+    call("get_wallpaper", json!({})).await
+}
+
+pub async fn pick_wallpaper() -> Result<Option<WallpaperInfo>, ApiError> {
+    call("pick_wallpaper", json!({})).await
+}
+
+pub async fn commit_wallpaper(
+    path: Option<String>,
+    name: Option<String>,
+) -> Result<Option<WallpaperInfo>, ApiError> {
+    call("commit_wallpaper", json!({ "path": path, "name": name })).await
+}
+
+pub async fn discard_wallpaper() -> Result<(), ApiError> {
+    invoke_raw("discard_wallpaper", json!({})).await.map(|_| ())
 }
 
 pub async fn spawn_shell(cwd: &str, cols: u16, rows: u16, pane_key: u32) -> Result<u64, ApiError> {

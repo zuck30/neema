@@ -9,6 +9,7 @@ pub mod pty;
 pub mod search;
 pub mod state;
 pub mod tree;
+pub mod wallpaper;
 pub mod watch;
 
 use tauri::{Manager, RunEvent, WindowEvent};
@@ -65,6 +66,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             commands::write_pty,
             commands::resize_pty,
             commands::kill_pty,
+            commands::pick_wallpaper,
+            commands::get_wallpaper,
+            commands::commit_wallpaper,
+            commands::discard_wallpaper,
         ])
         .build(tauri::generate_context!())?;
 

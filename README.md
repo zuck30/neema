@@ -173,7 +173,8 @@ backend events are `pty_output`, `pty_exit` and `fs_changed`. drag and drop uses
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘S</code></td><td style="border: 1px solid #8b949e; padding: 8px;">save active editor tab</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧V</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle markdown preview for the active tab</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘B</code></td><td style="border: 1px solid #8b949e; padding: 8px;">toggle explorer sidebar</td></tr>
-  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘J</code></td><td style="border: 1px solid #8b949e; padding: 8px;">maximize or restore terminal panel</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘J</code></td><td style="border: 1px solid #8b949e; padding: 8px;">maximize or restore terminal panel (shows it first if hidden)</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⇧J</code></td><td style="border: 1px solid #8b949e; padding: 8px;">show or hide terminal panel</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">find in the active editor file (⇧Enter / Enter step matches, Esc closes)</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘⌥F</code></td><td style="border: 1px solid #8b949e; padding: 8px;">find and replace in the active editor file</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;"><code>⌘`</code></td><td style="border: 1px solid #8b949e; padding: 8px;">focus terminal</td></tr>

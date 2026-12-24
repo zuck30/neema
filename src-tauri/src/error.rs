@@ -45,6 +45,10 @@ pub enum AppError {
     ConfigFailed,
     #[error("could not open the folder picker")]
     DialogFailed,
+    #[error("that file is not a supported image")]
+    UnsupportedImage,
+    #[error("that image is too large for a wallpaper")]
+    ImageTooLarge,
     #[error("something went wrong")]
     Internal,
 }
@@ -69,6 +73,8 @@ impl AppError {
             Self::WatchFailed => "watch_failed",
             Self::ConfigFailed => "config_failed",
             Self::DialogFailed => "dialog_failed",
+            Self::UnsupportedImage => "unsupported_image",
+            Self::ImageTooLarge => "image_too_large",
             Self::Internal => "internal",
         }
     }

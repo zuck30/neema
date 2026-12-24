@@ -35,6 +35,7 @@ pub fn StatusBar() -> impl IntoView {
                     (!layout.visible(RegionId::Explorer)).then(|| {
                         view! {
                             <button
+                                type="button"
                                 class="status-item status-button"
                                 on:click=move |_| layout.toggle_region(RegionId::Explorer)
                                 title="Show Explorer"
@@ -43,6 +44,24 @@ pub fn StatusBar() -> impl IntoView {
                             </button>
                         }
                     })
+                }}
+                {move || {
+                    (store.folder.get().is_some() && !layout.visible(RegionId::BottomPanel))
+                        .then(|| {
+                            view! {
+                                <button
+                                    type="button"
+                                    class="status-item status-button"
+                                    on:click=move |_| {
+                                        store.show_terminal_panel(layout);
+                                        store.focus_terminal_shortcut();
+                                    }
+                                    title="Show Terminal (⌘⇧J)"
+                                >
+                                    "Terminal"
+                                </button>
+                            }
+                        })
                 }}
             </div>
             <span class="status-spacer"></span>

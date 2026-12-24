@@ -57,7 +57,8 @@ API on `LayoutState`: `list_profiles()`, `save_profile(name)`, `load_profile(nam
 | `⌘O` / `⌘⇧O` | open folder / reopen last folder |
 | `⌘S` | save active editor tab |
 | `⌘B` | toggle explorer |
-| `⌘J` | maximize or restore bottom panel |
+| `⌘J` | maximize or restore bottom panel (shows it first if hidden) |
+| `⌘⇧J` | show or hide terminal panel |
 | `⌘K` / `⌘\`` | clear / focus terminal |
 | `⌘⇧B` | toggle activity bar |
 | `⌘⇧S` | toggle status bar |
