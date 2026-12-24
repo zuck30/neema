@@ -12,6 +12,10 @@
     <img src="assets/multiple-terminals.webp" alt="neema terminal panel split into multiple terminals running separate sessions and cli agents side by side" width="800">
 </p>
 
+<p align="center">
+    <img src="assets/background-wallpaper.png" alt="neema workbench with a background wallpaper, dotted separators and the terminal panel hidden" width="800">
+</p>
+
 [![](https://img.shields.io/badge/github-zuck30%2Fneema-58a6ff?style=flat-square&labelColor=0d1117&logo=github&logoColor=58a6ff)](https://github.com/zuck30/neema)
 [![](https://img.shields.io/badge/website-zuck30.github.io%2Fneema-58a6ff?style=flat-square&labelColor=0d1117)](https://zuck30.github.io/neema/)
 [![](https://img.shields.io/badge/download-latest%20release-58a6ff?style=flat-square&labelColor=0d1117&logo=apple&logoColor=58a6ff)](https://github.com/zuck30/neema/releases/latest)
