@@ -836,7 +836,7 @@ pub fn SettingsPanel() -> impl IntoView {
                                     move || format!("{:.0}", layout.layout.with(|l| l.wallpaper.dim * 100.0)),
                                     move || format!("{:.0}%", layout.layout.with(|l| l.wallpaper.dim * 100.0)),
                                     move |value| layout.update_wallpaper(|wallpaper| {
-                                        wallpaper.dim = value as f32
+                                        wallpaper.dim = (value / 100.0) as f32
                                     }),
                                     0.0,
                                     f64::from(MAX_WALLPAPER_DIM * 100.0),
