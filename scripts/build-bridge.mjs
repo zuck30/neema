@@ -41,6 +41,12 @@ const flaticons = [
   'search',
   'apply',
   'agent-cli',
+  'appearance',
+  'layout',
+  'regions',
+  'profile',
+  'shortcut',
+  'advanced',
 ];
 for (const name of flaticons) {
   await copyFile(

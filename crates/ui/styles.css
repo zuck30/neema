@@ -4410,7 +4410,7 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
   gap: 12px;
   flex-shrink: 0;
   padding: 10px 16px;
-  border-top: 1px dotted var(--border-strong);
+  border-top: none;
   background: var(--bg-elevated);
 }
 
@@ -4473,4 +4473,13 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
   .settings-search {
     width: min(180px, 32vw);
   }
+}
+
+/* Command palette uses square corners */
+
+.palette-dialog,
+.palette-input,
+.palette-item,
+.palette-dialog .btn {
+  border-radius: 0;
 }

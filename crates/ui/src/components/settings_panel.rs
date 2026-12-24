@@ -191,12 +191,12 @@ fn mono_font_choice(stack: &str) -> String {
 
 fn tab_flaticon(tab: SettingsTab) -> &'static str {
     match tab {
-        SettingsTab::Appearance => "/flaticon-view.png",
-        SettingsTab::Layout => "/flaticon-explorer.png",
-        SettingsTab::Regions => "/flaticon-unview.png",
-        SettingsTab::Profiles => "/flaticon-new-file.png",
-        SettingsTab::Shortcuts => "/flaticon-terminal.png",
-        SettingsTab::Advanced => "/flaticon-preferences.png",
+        SettingsTab::Appearance => "/flaticon-appearance.png",
+        SettingsTab::Layout => "/flaticon-layout.png",
+        SettingsTab::Regions => "/flaticon-regions.png",
+        SettingsTab::Profiles => "/flaticon-profile.png",
+        SettingsTab::Shortcuts => "/flaticon-shortcut.png",
+        SettingsTab::Advanced => "/flaticon-advanced.png",
     }
 }
 
