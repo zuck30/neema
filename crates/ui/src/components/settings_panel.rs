@@ -189,53 +189,25 @@ fn mono_font_choice(stack: &str) -> String {
     "system".to_owned()
 }
 
-fn tab_icon(tab: SettingsTab) -> AnyView {
+fn tab_flaticon(tab: SettingsTab) -> &'static str {
     match tab {
-        SettingsTab::Appearance => view! {
-            <svg class="settings-tab-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <circle cx="8" cy="8" r="2.4" stroke="currentColor" stroke-width="1.3" />
-                <path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-            </svg>
-        }
-        .into_any(),
-        SettingsTab::Layout => view! {
-            <svg class="settings-tab-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3" />
-                <path d="M6 2.5v11M6 8h8" stroke="currentColor" stroke-width="1.3" />
-            </svg>
-        }
-        .into_any(),
-        SettingsTab::Regions => view! {
-            <svg class="settings-tab-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3" />
-                <rect x="4" y="4.5" width="3.2" height="7" rx="0.6" stroke="currentColor" stroke-width="1.1" />
-                <rect x="8.8" y="4.5" width="3.2" height="7" rx="0.6" stroke="currentColor" stroke-width="1.1" />
-            </svg>
-        }
-        .into_any(),
-        SettingsTab::Profiles => view! {
-            <svg class="settings-tab-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M8 2.2 13.5 5 8 7.8 2.5 5 8 2.2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-                <path d="M2.5 8 8 10.8 13.5 8M2.5 11 8 13.8 13.5 11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-        }
-        .into_any(),
-        SettingsTab::Shortcuts => view! {
-            <svg class="settings-tab-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="1.8" y="3.5" width="12.4" height="9" rx="1.6" stroke="currentColor" stroke-width="1.3" />
-                <path d="M4.4 6.2h.1M7 6.2h.1M9.6 6.2h.1M12.2 6.2h.1M4.4 8.4h.1M7 8.4h.1M9.6 8.4h.1M12.2 8.4h.1M5 10.5h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-            </svg>
-        }
-        .into_any(),
-        SettingsTab::Advanced => view! {
-            <svg class="settings-tab-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-                <circle cx="5.5" cy="4.5" r="1.5" fill="var(--bg-overlay)" stroke="currentColor" stroke-width="1.2" />
-                <circle cx="10.5" cy="8" r="1.5" fill="var(--bg-overlay)" stroke="currentColor" stroke-width="1.2" />
-                <circle cx="6.5" cy="11.5" r="1.5" fill="var(--bg-overlay)" stroke="currentColor" stroke-width="1.2" />
-            </svg>
-        }
-        .into_any(),
+        SettingsTab::Appearance => "/flaticon-view.png",
+        SettingsTab::Layout => "/flaticon-explorer.png",
+        SettingsTab::Regions => "/flaticon-unview.png",
+        SettingsTab::Profiles => "/flaticon-new-file.png",
+        SettingsTab::Shortcuts => "/flaticon-terminal.png",
+        SettingsTab::Advanced => "/flaticon-preferences.png",
+    }
+}
+
+fn tab_description(tab: SettingsTab) -> &'static str {
+    match tab {
+        SettingsTab::Appearance => "Themes, fonts, wallpaper and theme colors.",
+        SettingsTab::Layout => "Sidebar and bottom panel sizes.",
+        SettingsTab::Regions => "Show, dock, float and size workbench regions.",
+        SettingsTab::Profiles => "Save, load and transfer named layout profiles.",
+        SettingsTab::Shortcuts => "Keyboard shortcuts available in the workbench.",
+        SettingsTab::Advanced => "Reset the workbench or export the full configuration.",
     }
 }
 
@@ -449,6 +421,7 @@ pub fn SettingsPanel() -> impl IntoView {
     let advanced_error = RwSignal::new(None::<String>);
     let wallpaper_error = RwSignal::new(None::<String>);
     let wallpaper_picking = RwSignal::new(false);
+    let settings_query = RwSignal::new(String::new());
 
     let on_dialog_keydown = move |event: web_sys::KeyboardEvent| {
         if event.key() == "Escape" {
@@ -522,50 +495,25 @@ pub fn SettingsPanel() -> impl IntoView {
                     aria-label="Workbench settings"
                     on:keydown=on_dialog_keydown
                 >
-                    <aside class="settings-sidebar">
-                        <div class="settings-sidebar-head">
-                            <img class="settings-sidebar-logo" src="/app-icon.png" alt="" />
-                            <div class="settings-sidebar-heading">
-                                <span class="settings-sidebar-title">"Settings"</span>
-                                <span class="settings-sidebar-subtitle">"Workbench"</span>
-                            </div>
+                    <header class="settings-topbar">
+                        <div class="settings-topbar-title">
+                            <img
+                                class="flaticon settings-topbar-icon"
+                                src="/flaticon-preferences.png"
+                                alt=""
+                            />
+                            <span class="settings-topbar-name">"Settings"</span>
                         </div>
-                        <nav
-                            class="settings-tabs"
-                            role="tablist"
-                            aria-label="Settings sections"
-                            aria-orientation="vertical"
-                        >
-                            {SettingsTab::ALL
-                                .into_iter()
-                                .map(|tab| {
-                                    view! {
-                                        <button
-                                            type="button"
-                                            role="tab"
-                                            class="settings-tab"
-                                            class:active=move || layout.settings_tab.get() == tab
-                                            aria-selected=move || {
-                                                if layout.settings_tab.get() == tab { "true" } else { "false" }
-                                            }
-                                            on:click=move |_| layout.settings_tab.set(tab)
-                                        >
-                                            <span class="settings-tab-icon">{tab_icon(tab)}</span>
-                                            <span class="settings-tab-label">{tab.label()}</span>
-                                        </button>
-                                    }
-                                })
-                                .collect_view()}
-                        </nav>
-                    </aside>
-                    <section class="settings-main">
-                    <header class="settings-header">
-                        <div class="settings-heading">
-                            <span class="settings-kicker">"Workbench Settings"</span>
-                            <h2 class="settings-title">
-                                {move || layout.settings_tab.get().label()}
-                            </h2>
-                        </div>
+                        <label class="settings-search">
+                            <img class="flaticon" src="/flaticon-search.png" alt="" />
+                            <input
+                                type="search"
+                                placeholder="Search settings"
+                                aria-label="Search settings"
+                                prop:value=move || settings_query.get()
+                                on:input=move |event| settings_query.set(event_target_value(&event))
+                            />
+                        </label>
                         <button
                             type="button"
                             class="icon-btn settings-close"
@@ -576,7 +524,67 @@ pub fn SettingsPanel() -> impl IntoView {
                             "×"
                         </button>
                     </header>
-                    <div class="settings-body">
+                    <div class="settings-layout">
+                        <aside class="settings-sidebar">
+                            <nav
+                                class="settings-tabs"
+                                role="tablist"
+                                aria-label="Settings sections"
+                                aria-orientation="vertical"
+                            >
+                                {move || {
+                                    let query = settings_query.get().trim().to_lowercase();
+                                    let tabs: Vec<SettingsTab> = SettingsTab::ALL
+                                        .into_iter()
+                                        .filter(|tab| {
+                                            query.is_empty()
+                                                || tab.label().to_lowercase().contains(&query)
+                                                || tab_description(*tab).to_lowercase().contains(&query)
+                                        })
+                                        .collect();
+                                    if tabs.is_empty() {
+                                        return view! {
+                                            <div class="settings-nav-empty">"No matching settings"</div>
+                                        }
+                                            .into_any();
+                                    }
+                                    tabs.into_iter()
+                                        .map(|tab| {
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    role="tab"
+                                                    class="settings-tab"
+                                                    class:active=move || layout.settings_tab.get() == tab
+                                                    aria-selected=move || {
+                                                        if layout.settings_tab.get() == tab { "true" } else { "false" }
+                                                    }
+                                                    on:click=move |_| layout.settings_tab.set(tab)
+                                                >
+                                                    <img
+                                                        class="flaticon settings-tab-icon"
+                                                        src=tab_flaticon(tab)
+                                                        alt=""
+                                                    />
+                                                    <span class="settings-tab-label">{tab.label()}</span>
+                                                </button>
+                                            }
+                                        })
+                                        .collect_view()
+                                        .into_any()
+                                }}
+                            </nav>
+                        </aside>
+                        <section class="settings-main">
+                            <div class="settings-page-head">
+                                <h2 class="settings-title">
+                                    {move || layout.settings_tab.get().label()}
+                                </h2>
+                                <p class="settings-subtitle">
+                                    {move || tab_description(layout.settings_tab.get())}
+                                </p>
+                            </div>
+                            <div class="settings-body">
                         <Show when=move || layout.settings_tab.get() == SettingsTab::Appearance>
                             <div class="settings-section">
                                 <h3 class="settings-section-title">"Color Theme"</h3>
@@ -1249,6 +1257,8 @@ pub fn SettingsPanel() -> impl IntoView {
                             </div>
                         </Show>
                     </div>
+                        </section>
+                    </div>
                     <footer class="settings-footer">
                         <span class="settings-note">"Changes preview live. Cancel restores the snapshot before opening settings."</span>
                         <div class="settings-button-row">
@@ -1268,7 +1278,6 @@ pub fn SettingsPanel() -> impl IntoView {
                             </button>
                         </div>
                     </footer>
-                    </section>
                 </div>
             </div>
         </Show>
