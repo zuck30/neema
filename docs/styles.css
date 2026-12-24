@@ -171,10 +171,6 @@ code {
   gap: var(--spacing-lg);
 }
 
-:root[data-theme="light"] .hero-logo-img {
-  filter: brightness(0.18) contrast(1.1);
-}
-
 .nav {
   display: flex;
   align-items: center;
@@ -385,7 +381,7 @@ code {
 
 .hero-title {
   margin: 0 auto var(--spacing-md);
-  max-width: min(560px, 86vw);
+  max-width: min(176px, 48vw);
 }
 
 .hero-logo-img {
@@ -1016,7 +1012,7 @@ code {
 
 .footer-wordmark {
   padding: 0 var(--spacing-md);
-  max-width: 900px;
+  max-width: 112px;
   margin: 0 auto;
   user-select: none;
 }
@@ -1029,7 +1025,6 @@ code {
 }
 
 :root[data-theme="light"] .footer-wordmark img {
-  filter: brightness(0.2);
   opacity: 0.2;
 }
 
