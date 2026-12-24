@@ -381,12 +381,15 @@ code {
 
 .hero-title {
   margin: 0 auto var(--spacing-md);
-  max-width: min(176px, 48vw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
 }
 
 .hero-logo-img {
   display: block;
-  width: 100%;
+  width: min(156px, 36vw);
   height: auto;
   filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.35));
 }
@@ -1012,13 +1015,17 @@ code {
 
 .footer-wordmark {
   padding: 0 var(--spacing-md);
-  max-width: 112px;
+  max-width: 240px;
   margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
   user-select: none;
 }
 
 .footer-wordmark img {
-  width: 100%;
+  width: calc(50% - var(--spacing-md) / 2);
   height: auto;
   display: block;
   opacity: 0.16;
