@@ -5,6 +5,8 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { check } from '@tauri-apps/plugin-updater';
+import { relaunch } from '@tauri-apps/plugin-process';
 
 const NEEMA_THEME = {
   background: '#000000',
@@ -387,6 +389,52 @@ function scheduleTerminalFit() {
   }, 100);
 }
 
+let pendingUpdate = null;
+
+async function checkForUpdate() {
+  try {
+    const update = await check({ timeout: 15000 });
+    if (!update) {
+      pendingUpdate = null;
+      return '';
+    }
+    pendingUpdate = update;
+    return update.version;
+  } catch (error) {
+    console.warn('neema update check failed', error);
+    return '';
+  }
+}
+
+async function installUpdate(onProgress) {
+  if (!pendingUpdate) return false;
+  let downloaded = 0;
+  let contentLength = 0;
+  try {
+    await pendingUpdate.downloadAndInstall((event) => {
+      if (event.event === 'Started') {
+        contentLength = event.data.contentLength || 0;
+        if (onProgress) onProgress(0, 'Downloading update');
+      } else if (event.event === 'Progress') {
+        downloaded += event.data.chunkLength || 0;
+        const fraction = contentLength > 0 ? Math.min(downloaded / contentLength, 1) : 0;
+        if (onProgress) onProgress(fraction, 'Downloading update');
+      } else if (event.event === 'Finished') {
+        if (onProgress) onProgress(1, 'Installing update');
+      }
+    });
+    pendingUpdate = null;
+    return true;
+  } catch (error) {
+    console.warn('neema update install failed', error);
+    return false;
+  }
+}
+
+async function relaunchApp() {
+  await relaunch();
+}
+
 window.__neema = {
   invoke: (command, args) => invoke(command, args ?? {}),
   listen: (event, handler) => listen(event, (received) => handler(received.payload)),
@@ -408,4 +456,7 @@ window.__neema = {
   zoomIn,
   zoomOut,
   zoomReset,
+  checkForUpdate,
+  installUpdate,
+  relaunchApp,
 };

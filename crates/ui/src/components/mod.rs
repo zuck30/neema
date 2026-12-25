@@ -13,5 +13,6 @@ pub mod terminal_pane;
 pub mod theme_picker;
 pub mod title_bar;
 pub mod toast;
+pub mod update_banner;
 pub mod wallpaper;
 pub mod welcome;

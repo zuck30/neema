@@ -10,6 +10,7 @@ pub mod store;
 pub mod syntax;
 pub mod tauri_api;
 pub mod tree_state;
+pub mod updater;
 
 /// Mount the CSR app into the document body.
 pub fn start() {

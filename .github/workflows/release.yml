@@ -42,6 +42,7 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         with:
           tagName: v__VERSION__
           releaseName: "neema v__VERSION__"
@@ -62,6 +63,7 @@ jobs:
                `xattr -dr com.apple.quarantine /Applications/neema.app`
             3. open a folder and start opencode in the integrated terminal.
           releaseDraft: false
-          includeUpdaterJson: false
+          includeUpdaterJson: true
+          updaterJsonKeepUniversal: true
           prerelease: false
           args: --target universal-apple-darwin

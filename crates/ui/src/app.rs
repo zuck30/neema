@@ -14,10 +14,12 @@ use crate::components::terminal_pane::TerminalPane;
 use crate::components::theme_picker::ThemePicker;
 use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
+use crate::components::update_banner::UpdateBanner;
 use crate::components::wallpaper::WallpaperLayer;
 use crate::components::welcome::WelcomeScreen;
 use crate::layout::{DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP};
 use crate::store::{AppStore, SidebarView};
+use crate::updater::UpdateState;
 
 fn maximized_class(region: RegionId) -> &'static str {
     match region {
@@ -34,11 +36,14 @@ fn maximized_class(region: RegionId) -> &'static str {
 pub fn App() -> impl IntoView {
     let store = AppStore::new();
     let layout = LayoutState::new();
+    let update = UpdateState::new();
     provide_context(store);
     provide_context(layout);
+    provide_context(update);
     layout.install_persistence();
     layout.start_wallpaper();
     store.start();
+    update.start_check();
     Effect::new(move |_| {
         if !layout.visible(RegionId::BottomPanel) {
             if store.terminal_maximized.get_untracked() {
@@ -266,6 +271,7 @@ pub fn App() -> impl IntoView {
                 </div>
 
                 <ToastView />
+                <UpdateBanner />
 
                 {move || {
                     store

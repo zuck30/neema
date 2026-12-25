@@ -72,6 +72,15 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = zoomReset)]
     pub fn zoom_reset() -> f64;
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = checkForUpdate)]
+    pub fn check_for_update() -> js_sys::Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = installUpdate)]
+    pub fn install_update(on_progress: &js_sys::Function) -> js_sys::Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__neema"], js_name = relaunchApp)]
+    pub fn relaunch_app() -> js_sys::Promise;
 }
 
 /// Read one terminal viewport size as a `(cols, rows)` pair.

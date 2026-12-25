@@ -42,6 +42,7 @@
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">theme system with 21 built-in themes: 17 VS Code built-in themes (Dark+, Dark Modern, Light+, Light Modern, Dark/Light Visual Studio, Dark/Light High Contrast, Monokai, Monokai Dimmed, Abyss, Kimbie Dark, Quiet Light, Red, Solarized Dark/Light, Tomorrow Night Blue) plus Neema Black, Neema Midnight, Neema Solar and Neema Light. switch with `⌘⇧P` then `Preferences: Color Theme`, preview with arrows, apply with Enter, revert with Esc.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">live theme editor (`⌘,`) for colors, fonts, font sizes, icon size, density, corner radius, transparency, blur, border opacity and UI scale, with 60 bundled coding fonts in the UI and mono font pickers; theme JSON import/export and multiple named workbench profiles.</td></tr>
   <tr><td style="border: 1px solid #8b949e; padding: 8px;">oxanium interface font, flat icon buttons and a themeable workbench palette: 21 built-in themes cover dark, light, high contrast and colorful looks, so the workbench is never locked to one background.</td></tr>
+  <tr><td style="border: 1px solid #8b949e; padding: 8px;">built-in updates: neema checks GitHub releases on launch and shows a small update card when a newer version is available, then downloads, verifies the signature and installs it on restart without reinstalling manually.</td></tr>
 </table>
 
 # themes and customization.
@@ -242,7 +243,7 @@ measured with the release build on apple silicon and trunk 0.22.2:
 
 # <img src="assets/icons/emoji/handshake.webp" alt="" width="30" height="30" align="absmiddle"> security and privacy.
 
-- no analytics, telemetry, accounts or network calls in the app.
+- no analytics, telemetry or accounts; the only network request is the update check against GitHub releases, plus the update download when you choose to install it.
 - strict content security policy; only local assets are loaded.
 - filesystem commands are limited to the canonicalized opened folder, including symlink resolution checks.
 - capabilities are limited to event listening and window dragging for the single main window.
