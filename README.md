@@ -63,53 +63,9 @@ customize layout, regions, profiles, shortcuts and advanced reset/export options
 
 # architecture map.
 
-```text
-neema/
-  Cargo.toml                     workspace and release profiles
-  Trunk.toml                     trunk build and dev server config
-  package.json                   frontend bridge, xterm and tauri cli deps
-  scripts/
-    build-bridge.mjs             bundles xterm_bridge.js and copies static assets
-    build-coding-fonts.py        converts the coding-fonts collection into woff2 assets, css and the Rust font list
-    smoke.sh                     fmt, clippy, tests and wasm build
-  crates/ui/                     leptos frontend in rust
-    index.html
-    styles.css
-    fonts/                       oxanium woff2 files, the coding-fonts collection and licenses
-    file-icons/                  MIT vscode-icons svg assets
-    flaticons/                   flat icon png assets
-    src/
-      app.rs                     shell layout and global shortcuts
-      store.rs                   folder, tabs, shell, terminal, recent state
-      tauri_api.rs               typed tauri command and event wrappers
-      tree_state.rs              lazy tree state, paging, visible rows
-      syntax.rs                  lightweight tokenizer and language labels
-      file_icons.rs              file name to vscode-icons svg mapping
-      layout.rs                  workbench layout v2, theme tokens, profiles, storage and clamping
-      components/                title bar, activity bar, explorer, editor, terminal, status bar, welcome, toast, icons, resize handles, region headers, floating windows, settings panel, command palette, theme picker
-      bridge/
-        mod.rs                   wasm-bindgen bindings
-        xterm_bridge.js          xterm mounting, resize and alternate screen detection
-  src-tauri/                     tauri backend in rust
-    tauri.conf.json              window, csp, bundle and build config
-    capabilities/default.json    minimum webview permissions
-    icons/                       generated application icons
-    src/
-      main.rs                    binary entry
-      lib.rs                     tauri setup, cleanup, command registration
-      commands.rs                typed commands and event payloads
-      assets.rs                  scoped asset preview protocol for images, video and audio
-      state.rs                   root, shell session, watcher, recent folders
-      pty.rs                     login shell pty, reader, writer, batching, shutdown
-      tree.rs                    directory listing, filtering, sorting, paging
-      files.rs                   guarded file read, write, create and rename
-      paths.rs                   canonical root checks
-      watch.rs                   debounced filesystem watcher
-      agent.rs                   cli agent detection from the pty process tree
-      git.rs                     optional branch and dirty marker
-      error.rs                   domain errors mapped to serializable payloads
-  icons/                         source app icon and folder drop icon
-```
+<p align="center">
+    <img src="assets/architecture-map.png" alt="neema architecture map: leptos wasm ui, typed tauri ipc and the rust backend" width="900">
+</p>
 
 # backend commands
 
