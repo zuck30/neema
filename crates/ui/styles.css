@@ -4496,7 +4496,7 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
   gap: 9px;
   width: min(340px, calc(100vw - 32px));
   padding: 12px 14px;
-  border: 1px solid var(--border-strong);
+  border: 1px dotted var(--border-strong);
   border-radius: var(--corner-radius);
   background: var(--bg-overlay);
   color: var(--text);
@@ -4548,10 +4548,14 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
   gap: 8px;
 }
 
+.update-card .btn.subtle {
+  border-style: dotted;
+}
+
 .update-progress {
   height: 6px;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
+  border: 1px dotted var(--border-strong);
   border-radius: 3px;
   background: var(--bg-input);
 }

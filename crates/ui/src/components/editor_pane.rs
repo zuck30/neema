@@ -13,7 +13,6 @@ use crate::store::{
     find_matches, smart_case, utf16_offset, AppStore, AssetKind, EditorTab, FindState, ToastKind,
 };
 use crate::syntax::{Language, Token};
-use crate::ui_state::WorkbenchUiState;
 
 use super::icons::{
     ChevronDown, ChevronRight, ChevronUp, CloseIcon, ErrorIcon, FileIcon, SaveIcon,
@@ -409,54 +408,17 @@ fn normalize_asset_path(path: &str) -> String {
 
 #[component]
 fn EmptyEditor() -> impl IntoView {
-    let store = expect_context::<AppStore>();
-    let layout = expect_context::<LayoutState>();
-    let ui = expect_context::<WorkbenchUiState>();
-
     view! {
-        <div class="editor-empty dashboard">
-            <div class="dashboard-inner">
-                <div class="dashboard-kicker"><span></span>"RUST NATIVE WORKBENCH"<span></span></div>
-                <div class="dashboard-wordmark" aria-label="Neema">
-                    <span>"n"</span><span>"e"</span><span>"e"</span><span>"m"</span><span>"a"</span>
-                </div>
-                <p class="dashboard-tagline">"Files, code and CLI agents. Nothing else in the way."</p>
-                <div class="dashboard-actions">
-                    <button type="button" on:click=move |_| ui.file_finder_open.set(true)>
-                        <kbd>"⌘P"</kbd><span>"Quick open"</span><small>"Find a file"</small>
-                    </button>
-                    <button type="button" on:click=move |_| layout.toggle_palette()>
-                        <kbd>"⌘⇧P"</kbd><span>"Command palette"</span><small>"Run an action"</small>
-                    </button>
-                    <button type="button" on:click=move |_| layout.open_theme_picker()>
-                        <kbd>"↵"</kbd><span>"Color themes"</span><small>"Preview the collection"</small>
-                    </button>
-                    <button type="button" on:click=move |_| ui.cheatsheet_open.set(true)>
-                        <kbd>"⌘/"</kbd><span>"Keyboard map"</span><small>"Learn the workbench"</small>
-                    </button>
-                </div>
-                {move || {
-                    let recents = store.recent_folders.get().into_iter().take(3).collect::<Vec<_>>();
-                    (!recents.is_empty()).then(|| {
-                        view! {
-                            <div class="dashboard-recents">
-                                <span class="dashboard-section-label">"RECENT PROJECTS"</span>
-                                <div>
-                                    {recents.into_iter().map(|path| {
-                                        let target = path.clone();
-                                        let name = path.rsplit('/').next().unwrap_or(path.as_str()).to_owned();
-                                        view! {
-                                            <button type="button" title=path on:click=move |_| store.open_folder_flow(target.clone())>
-                                                <span>"↗"</span>{name}
-                                            </button>
-                                        }
-                                    }).collect_view()}
-                                </div>
-                            </div>
-                        }
-                    })
-                }}
-                <div class="dashboard-foot"><span class="dashboard-pulse"></span>"Ready when you are"</div>
+        <div class="editor-empty">
+            <img class="editor-empty-logo" src="/app-icon.png" alt="" />
+            <div class="editor-empty-title">"neema"</div>
+            <div class="editor-empty-hint">"Select a file in the Explorer to start editing."</div>
+            <div class="editor-empty-keys">
+                <span><kbd>"⌘O"</kbd>" open folder"</span>
+                <span><kbd>"⌘S"</kbd>" save file"</span>
+                <span><kbd>"⌘F"</kbd>" find in file"</span>
+                <span><kbd>"⌘B"</kbd>" toggle explorer"</span>
+                <span><kbd>"⌘`"</kbd>" focus terminal"</span>
             </div>
         </div>
     }
