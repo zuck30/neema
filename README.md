@@ -5,14 +5,6 @@
 # neema is a minimal rust workbench for files, code and cli agents.
 
 <p align="center">
-    <img src="assets/mimo.webp" alt="neema workbench with the file explorer and a cli agent running in the terminal" width="800">
-</p>
-
-<p align="center">
-    <img src="assets/multiple-terminals.webp" alt="neema terminal panel split into multiple terminals running separate sessions and cli agents side by side" width="800">
-</p>
-
-<p align="center">
     <img src="assets/background-wallpaper.png" alt="neema workbench with a background wallpaper, dotted separators and the terminal panel hidden" width="800">
 </p>
 
