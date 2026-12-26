@@ -271,6 +271,27 @@ impl Density {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileIconStyle {
+    #[default]
+    Colored,
+    Monochrome,
+    Accent,
+}
+
+impl FileIconStyle {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Colored => "colored",
+            Self::Monochrome => "monochrome",
+            Self::Accent => "accent",
+        }
+    }
+}
+
+pub const DEFAULT_FOLDER_COLOR: &str = "#4a9fe8";
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutGlobal {
@@ -282,6 +303,14 @@ pub struct LayoutGlobal {
     pub font_size: u8,
     pub icon_size: u8,
     pub ui_scale: f32,
+    #[serde(default)]
+    pub file_icon_style: FileIconStyle,
+    #[serde(default = "default_folder_color")]
+    pub folder_color: String,
+}
+
+fn default_folder_color() -> String {
+    DEFAULT_FOLDER_COLOR.into()
 }
 
 impl Default for LayoutGlobal {
@@ -295,6 +324,8 @@ impl Default for LayoutGlobal {
             font_size: 13,
             icon_size: 16,
             ui_scale: 1.0,
+            file_icon_style: FileIconStyle::Colored,
+            folder_color: default_folder_color(),
         }
     }
 }
@@ -317,6 +348,12 @@ impl LayoutGlobal {
             font_size: self.font_size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE),
             icon_size: self.icon_size.clamp(MIN_ICON_SIZE, MAX_ICON_SIZE),
             ui_scale: self.ui_scale.clamp(MIN_UI_SCALE, MAX_UI_SCALE),
+            file_icon_style: self.file_icon_style,
+            folder_color: if is_valid_color(&self.folder_color) {
+                self.folder_color.clone()
+            } else {
+                default_folder_color()
+            },
         })
     }
 }
@@ -1245,7 +1282,7 @@ impl ThemeTokens {
     }
 
     pub fn builtin(name: &str) -> Option<Self> {
-        match name {
+        crate::nvchad_themes::builtin(name).or_else(|| match name {
             "Neema Black" => Some(Self::neema_black()),
             "Neema Midnight" => Some(Self::neema_midnight()),
             "Neema Solar" => Some(Self::neema_solar()),
@@ -1268,11 +1305,12 @@ impl ThemeTokens {
             "Solarized Light" => Some(Self::solarized_light()),
             "Tomorrow Night Blue" => Some(Self::tomorrow_night_blue()),
             _ => None,
-        }
+        })
     }
 
     pub fn builtin_names() -> Vec<&'static str> {
-        vec![
+        let mut names = crate::nvchad_themes::names();
+        names.extend([
             "Neema Black",
             "Neema Midnight",
             "Neema Solar",
@@ -1294,7 +1332,21 @@ impl ThemeTokens {
             "Solarized Dark",
             "Solarized Light",
             "Tomorrow Night Blue",
-        ]
+        ]);
+        names
+    }
+
+    pub fn collection(name: &str) -> &'static str {
+        if crate::nvchad_themes::contains(name) {
+            "NvChad"
+        } else if matches!(
+            name,
+            "Neema Black" | "Neema Midnight" | "Neema Solar" | "Neema Light"
+        ) {
+            "Neema"
+        } else {
+            "VS Code"
+        }
     }
 }
 
@@ -2271,6 +2323,7 @@ pub fn theme_css_variables(layout: &WorkbenchLayout) -> Vec<(String, String)> {
         format!("{}px", theme.typography.mono_size),
     );
     push("--icon-size", format!("{}px", global.icon_size));
+    push("--folder-color", global.folder_color.clone());
     push(
         "--line-height",
         format!("{:.2}", theme.typography.line_height),
@@ -2400,6 +2453,7 @@ pub fn apply_workbench_theme(layout: &WorkbenchLayout) {
                 Density::Comfortable => "comfortable",
             },
         );
+        let _ = body.set_attribute("data-file-icons", layout.global.file_icon_style.as_str());
     }
     crate::bridge::apply_terminal_theme(
         &terminal_theme_json(&layout.theme),

@@ -81,6 +81,13 @@ pub struct DirListing {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorkspaceFileList {
+    pub files: Vec<String>,
+    pub scanned: usize,
+    pub truncated: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SearchMatch {
     pub line: u32,
     pub column: u32,
@@ -240,6 +247,10 @@ pub async fn list_dir(
         }),
     )
     .await
+}
+
+pub async fn list_workspace_files() -> Result<WorkspaceFileList, ApiError> {
+    call("list_workspace_files", json!({})).await
 }
 
 pub async fn read_file(path: &str) -> Result<FilePayload, ApiError> {

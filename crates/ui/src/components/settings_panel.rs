@@ -4,11 +4,12 @@ use wasm_bindgen_futures::spawn_local;
 
 use crate::fonts::CODING_FONTS;
 use crate::layout::{
-    list_profiles_with, Density, DockSide, LayoutState, RegionConfig, RegionId, SettingsTab,
-    ThemeTokens, WallpaperFit, MAX_CORNER_RADIUS, MAX_FONT_SIZE, MAX_ICON_SIZE, MAX_UI_SCALE,
-    MAX_WALLPAPER_BLUR, MAX_WALLPAPER_DIM, MAX_WALLPAPER_PANEL_OPACITY, MIN_FONT_SIZE,
-    MIN_ICON_SIZE, MIN_UI_SCALE, MIN_WALLPAPER_PANEL_OPACITY,
+    list_profiles_with, Density, DockSide, FileIconStyle, LayoutState, RegionConfig, RegionId,
+    SettingsTab, ThemeTokens, WallpaperFit, MAX_CORNER_RADIUS, MAX_FONT_SIZE, MAX_ICON_SIZE,
+    MAX_UI_SCALE, MAX_WALLPAPER_BLUR, MAX_WALLPAPER_DIM, MAX_WALLPAPER_PANEL_OPACITY,
+    MIN_FONT_SIZE, MIN_ICON_SIZE, MIN_UI_SCALE, MIN_WALLPAPER_PANEL_OPACITY,
 };
+use crate::shortcuts::SHORTCUTS;
 
 use super::wallpaper::wallpaper_url;
 
@@ -63,57 +64,6 @@ const THEME_COLORS: &[(&str, &str)] = &[
     ("syntax.type", "Syntax type"),
     ("syntax.operator", "Syntax operator"),
     ("syntax.punctuation", "Syntax punctuation"),
-];
-
-const SHORTCUTS: &[(&str, &str, &str)] = &[
-    ("⌘O", "Open folder", ""),
-    ("⌘⇧O", "Reopen last folder", ""),
-    ("⌘S", "Save active editor tab", ""),
-    ("⌘B", "Toggle explorer", ""),
-    (
-        "⌘J",
-        "Maximize or restore terminal panel",
-        "Shows the panel first if hidden.",
-    ),
-    ("⌘⇧J", "Show or hide terminal panel", ""),
-    ("⌘K", "Clear terminal viewport", ""),
-    ("⌘`", "Focus terminal", ""),
-    (
-        "⌘⇧B",
-        "Toggle activity bar",
-        "⌘B remains explorer; separate action.",
-    ),
-    (
-        "⌘⇧S",
-        "Toggle status bar",
-        "Save As is not bound; ⌘S still saves.",
-    ),
-    ("⌘⇧T", "Toggle title bar", ""),
-    ("⌘=", "Zoom in", ""),
-    ("⌘-", "Zoom out", ""),
-    ("⌘0", "Reset zoom", ""),
-    ("⌘,", "Open settings", ""),
-    (
-        "⌘⇧P",
-        "Open command palette",
-        "Overrides system print dialog in the workbench.",
-    ),
-    ("⌘⇧D", "Dock active floating region back", ""),
-    (
-        "⌘⇧←/→",
-        "Move active floating window by 16px",
-        "Only active when a floating region is selected.",
-    ),
-    (
-        "⌘⇧↑/↓",
-        "Resize active floating window by 16px",
-        "Only active when a floating region is selected.",
-    ),
-    (
-        "Esc",
-        "Cancel drag, close palette/settings or floating region",
-        "",
-    ),
 ];
 
 fn theme_color_get(tokens: &ThemeTokens, key: &str) -> String {
@@ -648,6 +598,54 @@ pub fn SettingsPanel() -> impl IntoView {
                                     </button>
                                 </div>
                                 {move || theme_error.get().map(|error| view! { <p class="setting-error" role="alert">{error}</p> })}
+
+                                <h3 class="settings-section-title">"File tree icons"</h3>
+                                <label class="setting-row">
+                                    <span class="setting-label">"Icon colors"</span>
+                                    <select
+                                        class="setting-input"
+                                        prop:value=move || {
+                                            layout.layout.with(|current| current.global.file_icon_style.as_str())
+                                        }
+                                        on:change=move |event| {
+                                            let style = match event_target_value(&event).as_str() {
+                                                "monochrome" => FileIconStyle::Monochrome,
+                                                "accent" => FileIconStyle::Accent,
+                                                _ => FileIconStyle::Colored,
+                                            };
+                                            layout.update_global(|global| global.file_icon_style = style);
+                                        }
+                                    >
+                                        <option value="colored">"Colored · language icons"</option>
+                                        <option value="monochrome">"Monochrome · theme text"</option>
+                                        <option value="accent">"Accent · theme accent"</option>
+                                    </select>
+                                </label>
+                                <label class="setting-row">
+                                    <span class="setting-label">"Folder tint"</span>
+                                    <span class="setting-color-control">
+                                        <input
+                                            type="color"
+                                            aria-label="Folder tint"
+                                            disabled=move || {
+                                                layout.layout.with(|current| {
+                                                    current.global.file_icon_style != FileIconStyle::Colored
+                                                })
+                                            }
+                                            prop:value=move || {
+                                                layout.layout.with(|current| current.global.folder_color.clone())
+                                            }
+                                            on:input=move |event| {
+                                                let color = event_target_value(&event);
+                                                layout.update_global(|global| global.folder_color = color);
+                                            }
+                                        />
+                                        <code>{move || layout.layout.with(|current| current.global.folder_color.clone())}</code>
+                                    </span>
+                                </label>
+                                <p class="settings-note">
+                                    "Folder tint is used in Colored mode. Monochrome and Accent recolor both file and folder icons in the tree only."
+                                </p>
 
                                 <h3 class="settings-section-title">"Global appearance"</h3>
                                 <label class="setting-row">
@@ -1187,12 +1185,12 @@ pub fn SettingsPanel() -> impl IntoView {
                                     <tbody>
                                         {SHORTCUTS
                                             .iter()
-                                            .map(|(keys, action, note)| {
+                                            .map(|shortcut| {
                                                 view! {
-                                                    <tr class:conflict=!note.is_empty()>
-                                                        <td><kbd>{*keys}</kbd></td>
-                                                        <td>{*action}</td>
-                                                        <td>{*note}</td>
+                                                    <tr class:conflict=!shortcut.note.is_empty()>
+                                                        <td><kbd>{shortcut.chord}</kbd></td>
+                                                        <td>{shortcut.action}</td>
+                                                        <td>{shortcut.note}</td>
                                                     </tr>
                                                 }
                                             })

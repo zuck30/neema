@@ -2,8 +2,10 @@ use leptos::ev;
 use leptos::prelude::*;
 
 use crate::components::activity_bar::ActivityBar;
+use crate::components::cheatsheet::Cheatsheet;
 use crate::components::command_palette::CommandPalette;
 use crate::components::editor_pane::EditorPane;
+use crate::components::file_finder::FileFinder;
 use crate::components::file_tree::FileTree;
 use crate::components::floating_window::FloatingLayer;
 use crate::components::resize_handle::{HorizontalHandle, VerticalHandle};
@@ -11,6 +13,7 @@ use crate::components::search_panel::SearchPanel;
 use crate::components::settings_panel::SettingsPanel;
 use crate::components::status_bar::StatusBar;
 use crate::components::terminal_pane::TerminalPane;
+use crate::components::terminal_picker::TerminalPicker;
 use crate::components::theme_picker::ThemePicker;
 use crate::components::title_bar::TitleBar;
 use crate::components::toast::ToastView;
@@ -19,6 +22,7 @@ use crate::components::wallpaper::WallpaperLayer;
 use crate::components::welcome::WelcomeScreen;
 use crate::layout::{DockSide, DropTarget, LayoutState, RegionId, SettingsTab, FLOATING_MOVE_STEP};
 use crate::store::{AppStore, SidebarView};
+use crate::ui_state::WorkbenchUiState;
 use crate::updater::UpdateState;
 
 fn maximized_class(region: RegionId) -> &'static str {
@@ -36,9 +40,11 @@ fn maximized_class(region: RegionId) -> &'static str {
 pub fn App() -> impl IntoView {
     let store = AppStore::new();
     let layout = LayoutState::new();
+    let ui = WorkbenchUiState::new();
     let update = UpdateState::new();
     provide_context(store);
     provide_context(layout);
+    provide_context(ui);
     provide_context(update);
     layout.install_persistence();
     layout.start_wallpaper();
@@ -56,7 +62,7 @@ pub fn App() -> impl IntoView {
     });
 
     let key_listener = window_event_listener(ev::keydown, move |event| {
-        handle_shortcut(store, layout, &event);
+        handle_shortcut(store, layout, ui, &event);
     });
     let resize_listener = window_event_listener(ev::resize, move |_| {
         layout.reclamp_for_viewport();
@@ -219,6 +225,9 @@ pub fn App() -> impl IntoView {
                 <SettingsPanel />
                 <CommandPalette />
                 <ThemePicker />
+                <FileFinder open=ui.file_finder_open />
+                <Cheatsheet open=ui.cheatsheet_open />
+                <TerminalPicker open=ui.terminal_picker_open />
 
                 {move || {
                     layout.drag.get().map(|state| {
@@ -316,12 +325,22 @@ fn active_floating_region(layout: LayoutState) -> Option<RegionId> {
     })
 }
 
-fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::KeyboardEvent) {
+fn handle_shortcut(
+    store: AppStore,
+    layout: LayoutState,
+    ui: WorkbenchUiState,
+    event: &web_sys::KeyboardEvent,
+) {
     let key = event.key().to_lowercase();
     if key == "escape" {
         if store.recent_menu_open.get_untracked() {
             event.prevent_default();
             store.recent_menu_open.set(false);
+            return;
+        }
+        if ui.any_open() {
+            event.prevent_default();
+            ui.close_all();
             return;
         }
         if layout.drag.get_untracked().is_some() {
@@ -419,10 +438,27 @@ fn handle_shortcut(store: AppStore, layout: LayoutState, event: &web_sys::Keyboa
         return;
     }
 
-    if key == "p" && shift {
+    if key == "p" {
         event.prevent_default();
         if !event.repeat() {
-            layout.toggle_palette();
+            ui.close_all();
+            if shift {
+                layout.toggle_palette();
+            } else if store.folder.get_untracked().is_some() {
+                ui.file_finder_open.set(true);
+            } else {
+                store.pick_folder_flow();
+            }
+        }
+        return;
+    }
+
+    if key == "/" && !shift {
+        event.prevent_default();
+        if !event.repeat() {
+            let show = !ui.cheatsheet_open.get_untracked();
+            ui.close_all();
+            ui.cheatsheet_open.set(show);
         }
         return;
     }

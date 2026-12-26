@@ -3,12 +3,17 @@ use wasm_bindgen::JsCast;
 
 use crate::bridge;
 use crate::diagnostics::DiagnosticSeverity;
+use crate::editor_assist::{
+    byte_offset_from_utf16, completion_at, identifier_at, indent_guides, rename_identifier,
+    signature_at, CompletionContext, SignatureHint,
+};
 use crate::layout::{LayoutState, RegionId};
 use crate::markdown;
 use crate::store::{
-    find_matches, smart_case, utf16_offset, AppStore, AssetKind, EditorTab, FindState,
+    find_matches, smart_case, utf16_offset, AppStore, AssetKind, EditorTab, FindState, ToastKind,
 };
 use crate::syntax::{Language, Token};
+use crate::ui_state::WorkbenchUiState;
 
 use super::icons::{
     ChevronDown, ChevronRight, ChevronUp, CloseIcon, ErrorIcon, FileIcon, SaveIcon,
@@ -404,17 +409,54 @@ fn normalize_asset_path(path: &str) -> String {
 
 #[component]
 fn EmptyEditor() -> impl IntoView {
+    let store = expect_context::<AppStore>();
+    let layout = expect_context::<LayoutState>();
+    let ui = expect_context::<WorkbenchUiState>();
+
     view! {
-        <div class="editor-empty">
-            <img class="editor-empty-logo" src="/app-icon.png" alt="" />
-            <div class="editor-empty-title">"neema"</div>
-            <div class="editor-empty-hint">"Select a file in the Explorer to start editing."</div>
-            <div class="editor-empty-keys">
-                <span><kbd>"⌘O"</kbd>" open folder"</span>
-                <span><kbd>"⌘S"</kbd>" save file"</span>
-                <span><kbd>"⌘F"</kbd>" find in file"</span>
-                <span><kbd>"⌘B"</kbd>" toggle explorer"</span>
-                <span><kbd>"⌘`"</kbd>" focus terminal"</span>
+        <div class="editor-empty dashboard">
+            <div class="dashboard-inner">
+                <div class="dashboard-kicker"><span></span>"RUST NATIVE WORKBENCH"<span></span></div>
+                <div class="dashboard-wordmark" aria-label="Neema">
+                    <span>"n"</span><span>"e"</span><span>"e"</span><span>"m"</span><span>"a"</span>
+                </div>
+                <p class="dashboard-tagline">"Files, code and CLI agents. Nothing else in the way."</p>
+                <div class="dashboard-actions">
+                    <button type="button" on:click=move |_| ui.file_finder_open.set(true)>
+                        <kbd>"⌘P"</kbd><span>"Quick open"</span><small>"Find a file"</small>
+                    </button>
+                    <button type="button" on:click=move |_| layout.toggle_palette()>
+                        <kbd>"⌘⇧P"</kbd><span>"Command palette"</span><small>"Run an action"</small>
+                    </button>
+                    <button type="button" on:click=move |_| layout.open_theme_picker()>
+                        <kbd>"↵"</kbd><span>"Color themes"</span><small>"Preview the collection"</small>
+                    </button>
+                    <button type="button" on:click=move |_| ui.cheatsheet_open.set(true)>
+                        <kbd>"⌘/"</kbd><span>"Keyboard map"</span><small>"Learn the workbench"</small>
+                    </button>
+                </div>
+                {move || {
+                    let recents = store.recent_folders.get().into_iter().take(3).collect::<Vec<_>>();
+                    (!recents.is_empty()).then(|| {
+                        view! {
+                            <div class="dashboard-recents">
+                                <span class="dashboard-section-label">"RECENT PROJECTS"</span>
+                                <div>
+                                    {recents.into_iter().map(|path| {
+                                        let target = path.clone();
+                                        let name = path.rsplit('/').next().unwrap_or(path.as_str()).to_owned();
+                                        view! {
+                                            <button type="button" title=path on:click=move |_| store.open_folder_flow(target.clone())>
+                                                <span>"↗"</span>{name}
+                                            </button>
+                                        }
+                                    }).collect_view()}
+                                </div>
+                            </div>
+                        }
+                    })
+                }}
+                <div class="dashboard-foot"><span class="dashboard-pulse"></span>"Ready when you are"</div>
             </div>
         </div>
     }
@@ -428,6 +470,12 @@ fn EditorCode() -> impl IntoView {
     let scroll_top = RwSignal::new(0.0_f64);
     let scroll_left = RwSignal::new(0.0_f64);
     let textarea_ref = NodeRef::<leptos::html::Textarea>::new();
+    let completion = RwSignal::new(None::<CompletionContext>);
+    let completion_selected = RwSignal::new(0_usize);
+    let signature = RwSignal::new(None::<SignatureHint>);
+    let rename_open = RwSignal::new(false);
+    let rename_value = RwSignal::new(String::new());
+    let rename_original = RwSignal::new(String::new());
 
     let tokens = Memo::new(move |_| {
         editor.active_tab.with(|tab| {
@@ -447,6 +495,14 @@ fn EditorCode() -> impl IntoView {
             .map(|line| line.to_string())
             .collect::<Vec<_>>()
             .join("\n")
+    });
+
+    let guides = Memo::new(move |_| {
+        editor.active_tab.with(|tab| {
+            tab.as_ref()
+                .map(|tab| indent_guides(&tab.content))
+                .unwrap_or_default()
+        })
     });
 
     let content_value = move || {
@@ -492,6 +548,9 @@ fn EditorCode() -> impl IntoView {
         let _ = editor.active_path.get();
         scroll_top.set(0.0);
         scroll_left.set(0.0);
+        completion.set(None);
+        signature.set(None);
+        rename_open.set(false);
         if let Some(area) = textarea_ref.get() {
             area.set_scroll_top(0);
             area.set_scroll_left(0);
@@ -580,9 +639,62 @@ fn EditorCode() -> impl IntoView {
         }
     };
 
-    let refresh_cursor = move || {
+    let refresh_signature = move || {
         if let Some(area) = textarea_ref.get() {
             update_cursor(store, &area);
+            let content = area.value();
+            let caret = byte_offset_from_utf16(
+                &content,
+                area.selection_start().ok().flatten().unwrap_or(0) as usize,
+            );
+            signature.set(signature_at(&content, caret));
+        }
+    };
+
+    let refresh_assistance = move || {
+        if let Some(area) = textarea_ref.get() {
+            update_cursor(store, &area);
+            let content = area.value();
+            let caret = byte_offset_from_utf16(
+                &content,
+                area.selection_start().ok().flatten().unwrap_or(0) as usize,
+            );
+            let path = editor.active_path.get_untracked().unwrap_or_default();
+            completion.set(completion_at(&content, caret, &path));
+            completion_selected.set(0);
+            signature.set(signature_at(&content, caret));
+        }
+    };
+
+    let accept_completion = move |index: usize| {
+        let Some(area) = textarea_ref.get() else {
+            return;
+        };
+        let Some(context) = completion.get_untracked() else {
+            return;
+        };
+        if apply_completion(store, &area, &context, index) {
+            completion.set(None);
+            completion_selected.set(0);
+            refresh_signature();
+        }
+    };
+
+    let open_rename = move || {
+        let Some(area) = textarea_ref.get() else {
+            return;
+        };
+        let content = area.value();
+        let caret = byte_offset_from_utf16(
+            &content,
+            area.selection_start().ok().flatten().unwrap_or(0) as usize,
+        );
+        if let Some((identifier, _, _)) = identifier_at(&content, caret) {
+            rename_original.set(identifier.clone());
+            rename_value.set(identifier);
+            rename_open.set(true);
+            completion.set(None);
+            signature.set(None);
         }
     };
 
@@ -594,6 +706,30 @@ fn EditorCode() -> impl IntoView {
                 </pre>
             </div>
             <div class="editor-code">
+                <pre
+                    class="indent-guide-layer"
+                    aria-hidden="true"
+                    style=move || format!("transform: translate({}px, {}px)", -scroll_left.get(), -scroll_top.get())
+                >
+                    {move || {
+                        guides
+                            .get()
+                            .into_iter()
+                            .map(|guide| {
+                                view! {
+                                    <span
+                                        class="indent-guide"
+                                        style=format!(
+                                            "top: {}px; left: calc(12px + {}ch)",
+                                            12 + guide.line * 20,
+                                            guide.column,
+                                        )
+                                    ></span>
+                                }
+                            })
+                            .collect_view()
+                    }}
+                </pre>
                 <div class="current-line" style=current_line_style></div>
                 <pre
                     class="syntax-layer"
@@ -617,16 +753,422 @@ fn EditorCode() -> impl IntoView {
                             .and_then(|target| target.dyn_into::<web_sys::HtmlTextAreaElement>().ok())
                         {
                             store.set_editor_content(area.value());
-                            update_cursor(store, &area);
+                            refresh_assistance();
+                        }
+                    }
+                    on:keydown=move |event: web_sys::KeyboardEvent| {
+                        let key = event.key();
+                        if key == "F2" {
+                            event.prevent_default();
+                            event.stop_propagation();
+                            open_rename();
+                            return;
+                        }
+                        if key == "Escape"
+                            && (completion.get_untracked().is_some()
+                                || signature.get_untracked().is_some())
+                        {
+                            event.prevent_default();
+                            event.stop_propagation();
+                            completion.set(None);
+                            signature.set(None);
+                            return;
+                        }
+                        if let Some(context) = completion.get_untracked() {
+                            match key.as_str() {
+                                "ArrowDown" | "ArrowUp" => {
+                                    event.prevent_default();
+                                    event.stop_propagation();
+                                    let len = context.candidates.len();
+                                    if key == "ArrowDown" {
+                                        completion_selected
+                                            .update(|selected| *selected = (*selected + 1) % len);
+                                    } else {
+                                        completion_selected.update(|selected| {
+                                            *selected = (*selected + len - 1) % len;
+                                        });
+                                    }
+                                    return;
+                                }
+                                "Tab" | "Enter" => {
+                                    event.prevent_default();
+                                    event.stop_propagation();
+                                    accept_completion(completion_selected.get_untracked());
+                                    return;
+                                }
+                                _ => {}
+                            }
+                        }
+                        if let Some(area) = textarea_ref.get() {
+                            if handle_editor_edit_key(store, &area, &event) {
+                                completion.set(None);
+                                refresh_assistance();
+                            }
                         }
                     }
                     on:scroll=on_scroll
-                    on:keyup=move |_| refresh_cursor()
-                    on:click=move |_| refresh_cursor()
+                    on:keyup=move |_| refresh_signature()
+                    on:click=move |_| {
+                        completion.set(None);
+                        refresh_signature();
+                    }
                 ></textarea>
+                <Show when=move || completion.get().is_some()>
+                    <div
+                        class="completion-menu"
+                        role="listbox"
+                        aria-label="Buffer completions"
+                        style=move || {
+                            let context = completion.get().unwrap_or_else(|| CompletionContext {
+                                prefix_start: 0,
+                                prefix: String::new(),
+                                candidates: Vec::new(),
+                            });
+                            let prefix_len = context.prefix.chars().count() as u32;
+                            let column = editor
+                                .cursor_col
+                                .get()
+                                .saturating_sub(prefix_len)
+                                .saturating_sub(1);
+                            assist_style(editor.cursor_line.get(), column, scroll_top.get(), scroll_left.get())
+                        }
+                    >
+                        <div class="completion-label">"BUFFER"</div>
+                        {move || {
+                            completion
+                                .get()
+                                .map(|context| {
+                                    context
+                                        .candidates
+                                        .into_iter()
+                                        .enumerate()
+                                        .map(|(index, candidate)| {
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    class="completion-item"
+                                                    class:selected=move || completion_selected.get() == index
+                                                    role="option"
+                                                    aria-selected=move || if completion_selected.get() == index { "true" } else { "false" }
+                                                    on:mousedown=move |event| event.prevent_default()
+                                                    on:click=move |_| accept_completion(index)
+                                                >
+                                                    <span class="completion-kind">"abc"</span>
+                                                    <span>{candidate}</span>
+                                                </button>
+                                            }
+                                        })
+                                        .collect_view()
+                                })
+                        }}
+                    </div>
+                </Show>
+                <Show when=move || signature.get().is_some() && completion.get().is_none()>
+                    <div
+                        class="signature-hint"
+                        style=move || assist_style(
+                            editor.cursor_line.get(),
+                            editor.cursor_col.get().saturating_sub(1),
+                            scroll_top.get(),
+                            scroll_left.get(),
+                        )
+                    >
+                        <span class="signature-icon">"fn"</span>
+                        <code>{move || signature.get().map(|hint| hint.label).unwrap_or_default()}</code>
+                        <span class="signature-count">
+                            {move || {
+                                signature
+                                    .get()
+                                    .map(|hint| format!("{} / {}", hint.active_parameter, hint.parameter_count))
+                                    .unwrap_or_default()
+                            }}
+                        </span>
+                    </div>
+                </Show>
             </div>
             <FindWidget textarea_ref=textarea_ref />
+            <RenameWidget
+                open=rename_open
+                value=rename_value
+                original=rename_original
+                textarea_ref=textarea_ref
+            />
         </div>
+    }
+}
+
+fn assist_style(line: u32, column: u32, scroll_top: f64, scroll_left: f64) -> String {
+    let top = 12.0 + f64::from(line) * 20.0 - scroll_top;
+    format!(
+        "top: {top}px; left: calc(12px + {column}ch - {scroll_left}px);",
+        column = column,
+        scroll_left = scroll_left,
+    )
+}
+
+fn replace_editor_range(
+    store: AppStore,
+    area: &web_sys::HtmlTextAreaElement,
+    content: &str,
+    start: usize,
+    end: usize,
+    replacement: &str,
+    caret: usize,
+) {
+    let mut next = String::with_capacity(content.len() + replacement.len());
+    next.push_str(&content[..start]);
+    next.push_str(replacement);
+    next.push_str(&content[end..]);
+    area.set_value(&next);
+    store.set_editor_content(next.clone());
+    let caret = utf16_offset(&next, caret.min(next.len()));
+    let _ = area.set_selection_range(caret, caret);
+    update_cursor(store, area);
+}
+
+fn apply_completion(
+    store: AppStore,
+    area: &web_sys::HtmlTextAreaElement,
+    context: &CompletionContext,
+    selected: usize,
+) -> bool {
+    let Some(candidate) = context.candidates.get(selected) else {
+        return false;
+    };
+    let content = area.value();
+    let caret = byte_offset_from_utf16(
+        &content,
+        area.selection_start().ok().flatten().unwrap_or(0) as usize,
+    );
+    if caret < context.prefix_start || caret > content.len() {
+        return false;
+    }
+    replace_editor_range(
+        store,
+        area,
+        &content,
+        context.prefix_start,
+        caret,
+        candidate,
+        context.prefix_start + candidate.len(),
+    );
+    true
+}
+
+fn handle_editor_edit_key(
+    store: AppStore,
+    area: &web_sys::HtmlTextAreaElement,
+    event: &web_sys::KeyboardEvent,
+) -> bool {
+    if event.meta_key() || event.ctrl_key() || event.alt_key() {
+        return false;
+    }
+    let key = event.key();
+    let content = area.value();
+    let start_utf16 = area.selection_start().ok().flatten().unwrap_or(0) as usize;
+    let end_utf16 = area.selection_end().ok().flatten().unwrap_or(0) as usize;
+    let start = byte_offset_from_utf16(&content, start_utf16);
+    let end = byte_offset_from_utf16(&content, end_utf16);
+    let collapsed = start == end;
+    let previous = content[..start].chars().next_back();
+    let next = content[end..].chars().next();
+
+    if key == "Tab" && collapsed {
+        event.prevent_default();
+        if event.shift_key() {
+            let line_start = content[..start].rfind('\n').map_or(0, |index| index + 1);
+            let removable = content[line_start..start]
+                .chars()
+                .take_while(|character| *character == ' ')
+                .take(4)
+                .count();
+            if removable > 0 {
+                replace_editor_range(
+                    store,
+                    area,
+                    &content,
+                    start - removable,
+                    start,
+                    "",
+                    start - removable,
+                );
+            }
+        } else {
+            replace_editor_range(store, area, &content, start, end, "    ", start + 4);
+        }
+        return true;
+    }
+
+    if key == "Backspace" && collapsed {
+        if let (Some(open), Some(close)) = (previous, next) {
+            if matches!(
+                (open, close),
+                ('(', ')') | ('[', ']') | ('{', '}') | ('"', '"') | ('\'', '\'') | ('`', '`')
+            ) {
+                event.prevent_default();
+                replace_editor_range(
+                    store,
+                    area,
+                    &content,
+                    start - open.len_utf8(),
+                    end + close.len_utf8(),
+                    "",
+                    start - open.len_utf8(),
+                );
+                return true;
+            }
+        }
+        return false;
+    }
+
+    if key == "Enter" && collapsed {
+        if let (Some(open), Some(close)) = (previous, next) {
+            if matches!((open, close), ('(', ')') | ('[', ']') | ('{', '}')) {
+                event.prevent_default();
+                let line_start = content[..start].rfind('\n').map_or(0, |index| index + 1);
+                let indent = content[line_start..start]
+                    .chars()
+                    .take_while(|character| matches!(character, ' ' | '\t'))
+                    .collect::<String>();
+                let replacement = format!("\n{indent}    \n{indent}");
+                let caret = start + 1 + indent.len() + 4;
+                replace_editor_range(store, area, &content, start, end, &replacement, caret);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    if !collapsed && !matches!(key.as_str(), "(" | "[" | "{" | "\"" | "'" | "`") {
+        return false;
+    }
+    let pair = match key.as_str() {
+        "(" => Some(('(', ')')),
+        "[" => Some(('[', ']')),
+        "{" => Some(('{', '}')),
+        "\"" => Some(('"', '"')),
+        "'" => Some(('\'', '\'')),
+        "`" => Some(('`', '`')),
+        ")" | "]" | "}" if collapsed => {
+            if next == key.chars().next() {
+                event.prevent_default();
+                let caret = utf16_offset(&content, end + 1);
+                let _ = area.set_selection_range(caret, caret);
+                update_cursor(store, area);
+                return true;
+            }
+            None
+        }
+        _ => None,
+    };
+    let Some((open, close)) = pair else {
+        return false;
+    };
+    if collapsed && open == close && next == Some(open) {
+        event.prevent_default();
+        let caret = utf16_offset(&content, end + 1);
+        let _ = area.set_selection_range(caret, caret);
+        update_cursor(store, area);
+        return true;
+    }
+
+    event.prevent_default();
+    let replacement = if collapsed {
+        format!("{open}{close}")
+    } else {
+        format!("{open}{}{close}", &content[start..end])
+    };
+    let caret = if collapsed {
+        start + open.len_utf8()
+    } else {
+        start + replacement.len()
+    };
+    replace_editor_range(store, area, &content, start, end, &replacement, caret);
+    true
+}
+
+#[component]
+fn RenameWidget(
+    open: RwSignal<bool>,
+    value: RwSignal<String>,
+    original: RwSignal<String>,
+    textarea_ref: NodeRef<leptos::html::Textarea>,
+) -> impl IntoView {
+    let store = expect_context::<AppStore>();
+    let input_ref = NodeRef::<leptos::html::Input>::new();
+
+    Effect::new(move |_| {
+        if open.get() {
+            if let Some(input) = input_ref.get() {
+                input.set_value(&value.get_untracked());
+                let _ = input.focus();
+                input.select();
+            }
+        }
+    });
+
+    let cancel = move || {
+        open.set(false);
+        if let Some(area) = textarea_ref.get() {
+            let _ = area.focus();
+        }
+    };
+    let apply = move || {
+        let Some(area) = textarea_ref.get() else {
+            return;
+        };
+        let original_name = original.get_untracked();
+        match rename_identifier(&area.value(), &original_name, &value.get_untracked()) {
+            Ok((content, count)) => {
+                area.set_value(&content);
+                store.set_editor_content(content);
+                open.set(false);
+                store.show_toast(
+                    ToastKind::Success,
+                    format!("Renamed {original_name} in {count} places in this file"),
+                );
+                let _ = area.focus();
+            }
+            Err(error) => store.show_toast(ToastKind::Warning, error),
+        }
+    };
+
+    view! {
+        <Show when=move || open.get()>
+            <div class="rename-widget" role="dialog" aria-label="Rename symbol in this file">
+                <div class="rename-title">
+                    <span>"Rename in this file"</span>
+                    <kbd>"F2"</kbd>
+                </div>
+                <input
+                    node_ref=input_ref
+                    class="rename-input"
+                    aria-label="New symbol name"
+                    autocomplete="off"
+                    spellcheck="false"
+                    prop:value=move || value.get()
+                    on:input=move |event| value.set(event_target_value(&event))
+                    on:keydown=move |event: web_sys::KeyboardEvent| match event.key().as_str() {
+                        "Enter" => {
+                            event.prevent_default();
+                            event.stop_propagation();
+                            apply();
+                        }
+                        "Escape" => {
+                            event.prevent_default();
+                            event.stop_propagation();
+                            cancel();
+                        }
+                        _ => {}
+                    }
+                />
+                <div class="rename-footer">
+                    <span>"Whole identifiers · current buffer"</span>
+                    <button type="button" class="btn-ghost small" on:click=move |_| cancel()>"Cancel"</button>
+                    <button type="button" class="btn primary small" on:click=move |_| apply()>"Rename"</button>
+                </div>
+            </div>
+        </Show>
     }
 }
 
@@ -674,7 +1216,7 @@ fn render_tokens(
     views.collect_view().into_any()
 }
 
-fn push_token_span(views: &mut Vec<AnyView>, class: &'static str, text: &str) {
+fn push_plain_span(views: &mut Vec<AnyView>, class: &'static str, text: &str) {
     if text.is_empty() {
         return;
     }
@@ -684,6 +1226,56 @@ fn push_token_span(views: &mut Vec<AnyView>, class: &'static str, text: &str) {
     } else {
         views.push(view! { <span class=class>{text}</span> }.into_any());
     }
+}
+
+fn hex_color_at(text: &str, start: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    if bytes.get(start) != Some(&b'#')
+        || (start > 0 && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'#'))
+    {
+        return None;
+    }
+    for length in [9, 7, 4] {
+        let end = start + length;
+        if end > text.len() || !bytes[start + 1..end].iter().all(u8::is_ascii_hexdigit) {
+            continue;
+        }
+        if bytes
+            .get(end)
+            .is_some_and(|next| next.is_ascii_alphanumeric() || *next == b'#')
+        {
+            continue;
+        }
+        return Some(end);
+    }
+    None
+}
+
+fn push_token_span(views: &mut Vec<AnyView>, class: &'static str, text: &str) {
+    let mut cursor = 0;
+    while let Some(relative) = text[cursor..].find('#') {
+        let start = cursor + relative;
+        let Some(end) = hex_color_at(text, start) else {
+            cursor = start + 1;
+            continue;
+        };
+        push_plain_span(views, class, &text[cursor..start]);
+        let literal = text[start..end].to_owned();
+        let color_style = format!("--token-color: {literal}");
+        let color_class = if class.is_empty() {
+            "token-color".to_owned()
+        } else {
+            format!("{class} token-color")
+        };
+        views.push(
+            view! {
+                <span class=color_class style=color_style>{literal}</span>
+            }
+            .into_any(),
+        );
+        cursor = end;
+    }
+    push_plain_span(views, class, &text[cursor..]);
 }
 
 fn push_match_mark(views: &mut Vec<AnyView>, text: &str, current: bool) {

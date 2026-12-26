@@ -24,6 +24,8 @@ terminal colors are also pushed into xterm.js through `applyTerminalTheme` (them
 
 # built-in themes
 
+nvchad/base46 themes: `OneDark`, `Catppuccin`, `Everforest`, `GruvChad`, `Kanagawa`, `Tokyo Night`, `Night Owl`, `Rosé Pine`, `Oxocarbon`, `Nord`, `Poimandres`, `Everblush`, `DoomChad`, `Gatekeeper`, `Yoru`, `Decay`, `Melange` and `Ayu Dark`. syntax and terminal ansi colors use the corresponding base46 palettes.
+
 neema themes: `Neema Black`, `Neema Midnight`, `Neema Solar`, `Neema Light`.
 
 vscode built-in themes: `Dark+ (default dark)`, `Dark Modern`, `Light+ (default light)`, `Light Modern`, `Dark (Visual Studio)`, `Light (Visual Studio)`, `Dark High Contrast`, `Light High Contrast`, `Monokai`, `Monokai Dimmed`, `Abyss`, `Kimbie Dark`, `Quiet Light`, `Red`, `Solarized Dark`, `Solarized Light`, `Tomorrow Night Blue`.
@@ -59,6 +61,10 @@ open the command palette with `⌘⇧P` and run `Preferences: Color Theme`. the 
 # theme editor panel
 
 `⌘,` opens settings. Appearance has built-in theme selection, theme JSON import/export, color swatches with native pickers for all tokens, transparency/border opacity/radius/UI scale sliders, density select, UI and mono font pickers, and UI/mono/icon size steppers. changes preview immediately; Cancel restores the snapshot; Apply persists.
+
+# file tree icons
+
+appearance settings include three tree-only icon modes: `Colored` keeps language-specific svg colors, `Monochrome` uses theme text and `Accent` uses the theme accent. `Folder tint` customizes folder gradients in colored mode. the choice and tint persist in the workbench layout and profiles.
 
 # visual rules
 

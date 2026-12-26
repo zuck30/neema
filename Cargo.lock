@@ -2438,7 +2438,7 @@ dependencies = [
 
 [[package]]
 name = "neema"
-version = "0.2.10"
+version = "0.2.11"
 dependencies = [
  "base64 0.22.1",
  "notify",
@@ -2459,7 +2459,7 @@ dependencies = [
 
 [[package]]
 name = "neema-ui"
-version = "0.2.10"
+version = "0.2.11"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",

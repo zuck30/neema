@@ -2,6 +2,7 @@ pub mod agent;
 pub mod assets;
 pub mod commands;
 pub mod error;
+pub mod file_index;
 pub mod files;
 pub mod git;
 pub mod paths;
@@ -56,6 +57,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             commands::open_folder,
             commands::git_status,
             commands::list_dir,
+            commands::list_workspace_files,
             commands::search_files,
             commands::replace_files,
             commands::read_file,

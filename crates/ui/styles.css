@@ -4562,3 +4562,279 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
   background: var(--accent);
   transition: width 120ms ease;
 }
+
+/* Lightweight editor assists: no second editor engine required. */
+
+.indent-guide-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  overflow: visible;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+
+.indent-guide {
+  position: absolute;
+  width: 1px;
+  height: 20px;
+  background: color-mix(in srgb, var(--border-strong) 72%, transparent);
+}
+
+.syntax-layer {
+  z-index: 2;
+}
+
+.editor-textarea {
+  z-index: 3;
+}
+
+.token-color {
+  background: color-mix(in srgb, var(--token-color) 14%, transparent);
+  box-shadow: inset 0 -2px 0 var(--token-color);
+}
+
+.completion-menu {
+  position: absolute;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  max-width: min(340px, calc(100% - 24px));
+  max-height: 252px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--mono);
+}
+
+.completion-label {
+  padding: 4px 8px 5px;
+  color: var(--text-disabled);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.completion-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 27px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.completion-item:hover,
+.completion-item.selected {
+  background: var(--bg-active);
+  color: var(--text-bright);
+}
+
+.completion-item.selected {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.completion-kind {
+  min-width: 25px;
+  color: var(--accent-hover);
+  font-size: 9px;
+  font-style: italic;
+}
+
+.signature-hint {
+  position: absolute;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(560px, calc(100% - 24px));
+  min-height: 30px;
+  padding: 5px 9px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--accent);
+  border-radius: 5px;
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-md);
+  font-family: var(--mono);
+  pointer-events: none;
+}
+
+.signature-hint code {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signature-icon {
+  color: var(--syn-function);
+  font-size: 10px;
+  font-style: italic;
+}
+
+.signature-count {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.rename-widget {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(440px, calc(100% - 32px));
+  padding: 10px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-lg);
+}
+
+.rename-title,
+.rename-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rename-title {
+  justify-content: space-between;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rename-title kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.rename-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--focus-ring);
+  border-radius: 4px;
+  outline: none;
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.rename-footer {
+  justify-content: flex-end;
+}
+
+.rename-footer > span {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+/* File tree icon color modes and custom folder tint. */
+
+.setting-color-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.setting-color-control input[type="color"] {
+  width: 42px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-input);
+  cursor: pointer;
+}
+
+.setting-color-control input[type="color"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.setting-color-control code {
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.tree-row .folder-glyph stop:nth-child(odd) {
+  stop-color: color-mix(in srgb, var(--folder-color) 62%, white);
+}
+
+.tree-row .folder-glyph stop:nth-child(even) {
+  stop-color: var(--folder-color);
+}
+
+body[data-file-icons="monochrome"] .tree-row .file-icon,
+body[data-file-icons="monochrome"] .tree-row .folder-glyph {
+  color: var(--text-muted);
+}
+
+body[data-file-icons="accent"] .tree-row .file-icon,
+body[data-file-icons="accent"] .tree-row .folder-glyph {
+  color: var(--accent);
+}
+
+body[data-file-icons="monochrome"] .tree-row:is(.active, :hover) .file-icon,
+body[data-file-icons="monochrome"] .tree-row:is(.active, :hover) .folder-glyph,
+body[data-file-icons="accent"] .tree-row:is(.active, :hover) .file-icon,
+body[data-file-icons="accent"] .tree-row:is(.active, :hover) .folder-glyph {
+  color: var(--accent-hover);
+}
+
+body:not([data-file-icons="colored"]) .tree-row .file-icon [fill]:not([fill="none"]),
+body:not([data-file-icons="colored"]) .tree-row .folder-glyph [fill]:not([fill="none"]) {
+  fill: currentColor !important;
+}
+
+body:not([data-file-icons="colored"]) .tree-row .file-icon [stroke]:not([stroke="none"]),
+body:not([data-file-icons="colored"]) .tree-row .folder-glyph [stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+body:not([data-file-icons="colored"]) .tree-row .file-icon stop,
+body:not([data-file-icons="colored"]) .tree-row .folder-glyph stop {
+  stop-color: currentColor !important;
+}
+
+/* Plain dock and settings navigation: color only, never hover wash. */
+
+.activity-btn:hover:not(:disabled),
+.activity-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.settings-tabs .settings-tab:hover:not(.active) {
+  background: transparent;
+}

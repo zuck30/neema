@@ -1,6 +1,8 @@
 pub mod activity_bar;
+pub mod cheatsheet;
 pub mod command_palette;
 pub mod editor_pane;
+pub mod file_finder;
 pub mod file_tree;
 pub mod floating_window;
 pub mod icons;
@@ -10,6 +12,7 @@ pub mod search_panel;
 pub mod settings_panel;
 pub mod status_bar;
 pub mod terminal_pane;
+pub mod terminal_picker;
 pub mod theme_picker;
 pub mod title_bar;
 pub mod toast;

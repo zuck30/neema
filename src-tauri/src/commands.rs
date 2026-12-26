@@ -9,6 +9,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::agent::detect_agent;
 use crate::error::AppError;
+use crate::file_index::{list_files_in_root, WorkspaceFileList};
 use crate::files::{
     create_entry_in_root, read_file_in_root, rename_entry_in_root, write_file_in_root,
     CreatedEntry, FilePayload, RenamedEntry, SavedFile,
@@ -198,6 +199,14 @@ pub async fn list_dir(
     let root = state.root()?;
     run_blocking(move || list_dir_in_root(&root, Path::new(&path), show_hidden, offset, limit))
         .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn list_workspace_files(
+    state: State<'_, AppState>,
+) -> Result<WorkspaceFileList, AppError> {
+    let root = state.root()?;
+    run_blocking(move || list_files_in_root(&root)).await
 }
 
 #[tauri::command(rename_all = "snake_case")]
