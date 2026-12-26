@@ -4208,7 +4208,7 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
   min-height: 0;
   padding: 10px 8px;
   border: none;
-  background: var(--bg-elevated);
+  background: transparent;
   overflow-y: auto;
 }
 
@@ -4245,13 +4245,13 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
 
 .settings-tabs .settings-tab:hover:not(.active) {
   border-color: transparent;
-  background: var(--bg-hover);
-  color: var(--text-bright);
+  background: transparent;
+  color: var(--text);
 }
 
 .settings-tabs .settings-tab.active {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  background: color-mix(in srgb, var(--accent) 24%, var(--bg-overlay));
+  border-color: transparent;
+  background: transparent;
   color: var(--text-bright);
   font-weight: 500;
 }
@@ -4269,7 +4269,7 @@ body[data-wallpaper="true"] .terminal-split + .terminal-split {
 }
 
 .settings-tabs .settings-tab.active .settings-tab-icon {
-  opacity: 1;
+  opacity: 0.72;
 }
 
 .settings-nav-empty {
