@@ -24,7 +24,7 @@ terminal colors are also pushed into xterm.js through `applyTerminalTheme` (them
 
 # built-in themes
 
-nvchad/base46 themes: `OneDark`, `Catppuccin`, `Everforest`, `GruvChad`, `Kanagawa`, `Tokyo Night`, `Night Owl`, `Rosé Pine`, `Oxocarbon`, `Nord`, `Poimandres`, `Everblush`, `DoomChad`, `Gatekeeper`, `Yoru`, `Decay`, `Melange` and `Ayu Dark`. syntax and terminal ansi colors use the corresponding base46 palettes.
+nvchad/base46 themes: `OneDark`, `Catppuccin`, `Everforest`, `GruvChad`, `Kanagawa`, `Tokyo Night`, `Night Owl`, `Rosé Pine`, `Oxocarbon`, `Nord`, `Poimandres`, `Everblush`, `DoomChad`, `Gatekeeper`, `Yoru`, `Decay`, `Melange` and `Ayu Dark`. `Catppuccin` is the default theme. syntax and terminal ansi colors use the corresponding base46 palettes.
 
 neema themes: `Neema Black`, `Neema Midnight`, `Neema Solar`, `Neema Light`.
 

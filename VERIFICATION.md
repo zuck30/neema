@@ -17,8 +17,8 @@ it runs:
 
 ## layout and regions
 
-- drag the explorer handle: width follows pointer, clamps at 180px and 480px, double-click resets to 260px.
-- drag the bottom-panel handle: height follows pointer, clamps at 120px and 70% of viewport height, double-click resets to 280px.
+- drag the explorer handle: width follows pointer, clamps at 180px and 480px, double-click resets to 238px.
+- drag the bottom-panel handle: height follows pointer, clamps at 120px and 70% of viewport height, double-click resets to 336.9px.
 - focus a handle and use arrows (8px), Home/End and `aria-valuenow`; double-click resets the edge.
 - drag every region header to Left, Right, Bottom and Float drop zones; `Esc` cancels and restores the rect.
 - re-dock from a floating window using the dock-back button or `⌘⇧D`; close hides it; `Esc` closes it.

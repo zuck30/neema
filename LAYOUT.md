@@ -18,7 +18,7 @@ neema now uses a plasma-style workbench layout model. the fixed flex shell is st
 | `max_size` | optional `{ width, height }` | optional maximum logical size |
 | `z` | i32 | floating window stacking order |
 
-defaults reproduce the original workbench: title bar 38px, activity bar 48px, explorer 260px, bottom panel 280px, status bar 22px. sizes are clamped on load, on change and on window resize. explorer width stays in 180..480px and the bottom panel height stays at or below 70% of the viewport height.
+defaults ship the Catppuccin workbench with the DotMatrix Mono interface font at 20px, 20px icons, a `#00fdff` folder tint and wallpaper off. region defaults use a 1109 x 727 logical space: title bar 38px, activity bar 46px, explorer 238px, editor 888 x 414px, bottom panel 336.9px and status bar 22px. sizes are clamped on load, on change and on window resize. explorer width stays in 180..480px and the bottom panel height stays at or below 70% of the viewport height.
 
 # global settings
 

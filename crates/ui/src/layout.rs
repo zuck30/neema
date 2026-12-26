@@ -15,16 +15,16 @@ pub const LAYOUT_STORAGE_KEY: &str = "neema.workbench.v2";
 pub const PROFILES_STORAGE_KEY: &str = "neema.profiles.v1";
 pub const LAYOUT_PERSIST_DEBOUNCE_MS: i32 = 150;
 
-pub const SIDEBAR_WIDTH_DEFAULT: f64 = 260.0;
+pub const SIDEBAR_WIDTH_DEFAULT: f64 = 238.0;
 pub const SIDEBAR_WIDTH_MIN: f64 = 180.0;
 pub const SIDEBAR_WIDTH_MAX: f64 = 480.0;
 
-pub const PANEL_HEIGHT_DEFAULT: f64 = 280.0;
+pub const PANEL_HEIGHT_DEFAULT: f64 = 336.9;
 pub const PANEL_HEIGHT_MIN: f64 = 120.0;
 pub const PANEL_HEIGHT_VIEWPORT_RATIO: f64 = 0.7;
 
-pub const DEFAULT_VIEWPORT_WIDTH: f64 = 1220.0;
-pub const DEFAULT_VIEWPORT_HEIGHT: f64 = 800.0;
+pub const DEFAULT_VIEWPORT_WIDTH: f64 = 1109.0;
+pub const DEFAULT_VIEWPORT_HEIGHT: f64 = 727.0;
 pub const FALLBACK_VIEWPORT_WIDTH: f64 = 1220.0;
 pub const FALLBACK_VIEWPORT_HEIGHT: f64 = 800.0;
 
@@ -192,11 +192,16 @@ impl RegionConfig {
 pub fn default_region_rect(region: RegionId) -> Rect {
     match region {
         RegionId::TitleBar => Rect::new(0.0, 0.0, DEFAULT_VIEWPORT_WIDTH, 38.0),
-        RegionId::ActivityBar => Rect::new(8.0, 46.0, 46.0, 702.0),
-        RegionId::Explorer => Rect::new(56.0, 46.0, SIDEBAR_WIDTH_DEFAULT, 702.0),
-        RegionId::Editor => Rect::new(324.0, 46.0, 888.0, 414.0),
-        RegionId::BottomPanel => Rect::new(324.0, 468.0, 888.0, PANEL_HEIGHT_DEFAULT),
-        RegionId::StatusBar => Rect::new(0.0, 778.0, DEFAULT_VIEWPORT_WIDTH, 22.0),
+        RegionId::ActivityBar => Rect::new(8.0, 25.0, 46.0, 702.0),
+        RegionId::Explorer => Rect::new(56.0, 25.0, SIDEBAR_WIDTH_DEFAULT, 702.0),
+        RegionId::Editor => Rect::new(221.0, 46.0, 888.0, 414.0),
+        RegionId::BottomPanel => Rect::new(221.0, 218.1, 888.0, PANEL_HEIGHT_DEFAULT),
+        RegionId::StatusBar => Rect::new(
+            0.0,
+            DEFAULT_VIEWPORT_HEIGHT - 22.0,
+            DEFAULT_VIEWPORT_WIDTH,
+            22.0,
+        ),
     }
 }
 
@@ -290,7 +295,8 @@ impl FileIconStyle {
     }
 }
 
-pub const DEFAULT_FOLDER_COLOR: &str = "#4a9fe8";
+pub const DEFAULT_UI_FONT: &str = "DotMatrix Mono";
+pub const DEFAULT_FOLDER_COLOR: &str = "#00fdff";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -320,9 +326,9 @@ impl Default for LayoutGlobal {
             corner_radius: DEFAULT_CORNER_RADIUS,
             panel_gap: 8,
             border_opacity: 1.0,
-            font_family: "Oxanium".into(),
-            font_size: 13,
-            icon_size: 16,
+            font_family: DEFAULT_UI_FONT.into(),
+            font_size: 20,
+            icon_size: 20,
             ui_scale: 1.0,
             file_icon_style: FileIconStyle::Colored,
             folder_color: default_folder_color(),
@@ -341,7 +347,7 @@ impl LayoutGlobal {
             panel_gap: self.panel_gap.min(MAX_PANEL_GAP),
             border_opacity: self.border_opacity.clamp(0.0, 1.0),
             font_family: if self.font_family.trim().is_empty() {
-                "Oxanium".into()
+                DEFAULT_UI_FONT.into()
             } else {
                 self.font_family.clone()
             },
@@ -1352,7 +1358,7 @@ impl ThemeTokens {
 
 impl Default for ThemeTokens {
     fn default() -> Self {
-        Self::neema_black()
+        Self::builtin("Catppuccin").expect("Catppuccin is a built-in theme")
     }
 }
 
@@ -1415,7 +1421,7 @@ pub struct WallpaperSettings {
 impl Default for WallpaperSettings {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             fit: WallpaperFit::Cover,
             dim: DEFAULT_WALLPAPER_DIM,
             blur: DEFAULT_WALLPAPER_BLUR,
@@ -1460,7 +1466,7 @@ fn default_profile_name() -> String {
 }
 
 fn default_theme_name() -> String {
-    "Neema Black".into()
+    "Catppuccin".into()
 }
 
 impl Default for WorkbenchLayout {
@@ -3168,8 +3174,8 @@ impl LayoutState {
 
     pub fn reset_theme_only(self) {
         self.layout.update(|layout| {
-            layout.theme = ThemeTokens::neema_black();
-            layout.theme_name = "Neema Black".into();
+            layout.theme = ThemeTokens::default();
+            layout.theme_name = default_theme_name();
             layout.global = LayoutGlobal::default();
             layout.wallpaper = WallpaperSettings::default();
         });
@@ -3285,6 +3291,70 @@ impl Default for LayoutState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_layout_matches_the_shipped_catppuccin_dotmatrix_config() {
+        let layout = WorkbenchLayout::default()
+            .clamped(FALLBACK_VIEWPORT_WIDTH, FALLBACK_VIEWPORT_HEIGHT)
+            .expect("defaults clamp");
+
+        assert_eq!(layout.active_profile, "Default");
+        assert_eq!(layout.theme_name, "Catppuccin");
+        assert_eq!(
+            layout.theme,
+            ThemeTokens::builtin("Catppuccin").expect("Catppuccin theme")
+        );
+        assert_eq!(layout.global.density, Density::Normal);
+        assert_eq!(layout.global.corner_radius, 6);
+        assert_eq!(layout.global.panel_gap, 8);
+        assert_eq!(layout.global.border_opacity, 1.0);
+        assert_eq!(layout.global.font_family, "DotMatrix Mono");
+        assert_eq!(layout.global.font_size, 20);
+        assert_eq!(layout.global.icon_size, 20);
+        assert_eq!(layout.global.ui_scale, 1.0);
+        assert_eq!(layout.global.file_icon_style, FileIconStyle::Colored);
+        assert_eq!(layout.global.folder_color, "#00fdff");
+        assert!(!layout.wallpaper.enabled);
+        assert_eq!(layout.wallpaper.fit, WallpaperFit::Cover);
+        assert_eq!(layout.wallpaper.dim, DEFAULT_WALLPAPER_DIM);
+        assert_eq!(layout.wallpaper.blur, 0.0);
+        assert_eq!(
+            layout.wallpaper.panel_opacity,
+            DEFAULT_WALLPAPER_PANEL_OPACITY
+        );
+
+        assert_eq!(layout.sidebar_width(), 238.0);
+        assert_eq!(layout.panel_height(), 336.9);
+        assert_eq!(
+            layout.region(RegionId::TitleBar).rect,
+            Rect::new(0.0, 0.0, 1109.0, 38.0)
+        );
+        assert_eq!(
+            layout.region(RegionId::ActivityBar).rect,
+            Rect::new(8.0, 25.0, 46.0, 702.0)
+        );
+        assert_eq!(
+            layout.region(RegionId::Explorer).rect,
+            Rect::new(56.0, 25.0, 238.0, 702.0)
+        );
+        assert_eq!(
+            layout.region(RegionId::Editor).rect,
+            Rect::new(221.0, 46.0, 888.0, 414.0)
+        );
+        assert_eq!(
+            layout.region(RegionId::BottomPanel).rect,
+            Rect::new(221.0, 218.1, 888.0, 336.9)
+        );
+        assert_eq!(
+            layout.region(RegionId::StatusBar).rect,
+            Rect::new(0.0, 705.0, 1109.0, 22.0)
+        );
+        for region in RegionId::ALL {
+            let config = layout.region(region);
+            assert!(config.visible);
+            assert!(!config.floating);
+        }
+    }
 
     #[test]
     fn clamps_sidebar_width_to_its_limits() {
@@ -3457,12 +3527,12 @@ mod tests {
                 .find(|(key, _)| key == name)
                 .map(|(_, value)| value.clone())
         };
-        assert_eq!(lookup("--bg").as_deref(), Some("#000000"));
-        assert_eq!(lookup("--term-cursor").as_deref(), Some("#facc15"));
+        assert_eq!(lookup("--bg").as_deref(), Some("#1E1D2D"));
+        assert_eq!(lookup("--term-cursor").as_deref(), Some("#89B4FA"));
         assert_eq!(lookup("--blur-surface").as_deref(), Some("blur(12px)"));
         assert_eq!(
             lookup("--bg-translucent").as_deref(),
-            Some("rgba(0, 0, 0, 0.500)")
+            Some("rgba(30, 29, 45, 0.500)")
         );
         assert!(lookup("--ansi-bright-magenta").is_some());
         assert!(lookup("--syn-keyword").is_some());
@@ -3488,7 +3558,7 @@ mod tests {
         };
         assert_eq!(
             lookup("--wallpaper-panel").as_deref(),
-            Some("rgba(0, 0, 0, 0.350)")
+            Some("rgba(30, 29, 45, 0.350)")
         );
         assert_eq!(lookup("--wallpaper-blur").as_deref(), Some("40.0px"));
         assert!(lookup("--wallpaper-scrim").is_some());
